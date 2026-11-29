@@ -222,6 +222,61 @@ export function Field({
   );
 }
 
+/**
+ * 플로팅 라벨 입력란 — 라벨이 처음엔 입력란 안(placeholder 자리)에 있다가,
+ * 포커스되거나 값이 있으면 위로 작게 떠오릅니다.
+ */
+export function FloatingField({
+  label,
+  value,
+  style,
+  onFocus,
+  onBlur,
+  ...rest
+}: TextInputProps & { label: string }) {
+  const theme = useTheme();
+  const [focused, setFocused] = useState(false);
+  const active = focused || !!value; // 떠오른 상태: 포커스 중이거나 입력값이 있을 때
+  const anim = useRef(new Animated.Value(active ? 1 : 0)).current;
+  useEffect(() => {
+    Animated.timing(anim, { toValue: active ? 1 : 0, duration: 150, useNativeDriver: false }).start();
+  }, [active, anim]);
+
+  const labelStyle = {
+    top: anim.interpolate({ inputRange: [0, 1], outputRange: [19, 7] }),
+    fontSize: anim.interpolate({ inputRange: [0, 1], outputRange: [16, 12] }),
+    color: active ? theme.primary : theme.textMuted,
+  };
+
+  return (
+    <View style={styles.field}>
+      <View
+        style={[
+          styles.floatingWrap,
+          { backgroundColor: theme.backgroundElement, borderColor: focused ? theme.primary : theme.border },
+        ]}>
+        <Animated.Text style={[styles.floatingLabel, labelStyle]} pointerEvents="none" numberOfLines={1}>
+          {label}
+        </Animated.Text>
+        <TextInput
+          value={value}
+          placeholderTextColor={theme.textMuted}
+          onFocus={(e) => {
+            setFocused(true);
+            onFocus?.(e);
+          }}
+          onBlur={(e) => {
+            setFocused(false);
+            onBlur?.(e);
+          }}
+          style={[styles.floatingInput, { color: theme.text }, style]}
+          {...rest}
+        />
+      </View>
+    </View>
+  );
+}
+
 export function Toggle({
   label,
   value,
@@ -368,6 +423,16 @@ const styles = StyleSheet.create({
   },
   inputMultiline: { minHeight: 120, textAlignVertical: 'top' },
   inputWrap: { position: 'relative', justifyContent: 'center' },
+  floatingWrap: {
+    position: 'relative',
+    borderWidth: StyleSheet.hairlineWidth,
+    borderRadius: Radius.small,
+    paddingHorizontal: Spacing.three,
+    minHeight: 56,
+    justifyContent: 'flex-end',
+  },
+  floatingLabel: { position: 'absolute', left: Spacing.three },
+  floatingInput: { fontSize: 16, paddingTop: 22, paddingBottom: 8, minHeight: 56 },
   inputWithToggle: { paddingRight: 48 },
   inputToggle: {
     position: 'absolute',

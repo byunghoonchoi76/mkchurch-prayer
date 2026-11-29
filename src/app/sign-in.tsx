@@ -7,7 +7,7 @@ import { ConsentCheck } from '@/components/consent-check';
 import { Screen } from '@/components/screen';
 import { SelectField } from '@/components/select-field';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, Field } from '@/components/ui';
+import { Button, Card, Field, FloatingField } from '@/components/ui';
 import { PARISH_OPTIONS, POSITION_OPTIONS } from '@/constants/church-roles';
 import { Spacing } from '@/constants/theme';
 import { useAuth } from '@/lib/auth';
@@ -96,12 +96,12 @@ export default function SignInScreen() {
               <SelectField label="직분" value={position} options={POSITION_OPTIONS} onChange={setPosition} placeholder="직분을 선택하세요" />
             </>
           ) : null}
-          <Field
+          <FloatingField
             label="이메일"
             value={email}
             onChangeText={setEmail}
-            placeholder="you@example.com"
             autoCapitalize="none"
+            autoCorrect={false}
             keyboardType="email-address"
           />
           <Field label="비밀번호" value={password} onChangeText={setPassword} secureTextEntry shakeSignal={shake} />
