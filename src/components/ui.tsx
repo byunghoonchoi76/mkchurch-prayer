@@ -1,6 +1,6 @@
 /** 앱 전반에서 반복해서 쓰는 작은 UI 조각 모음. */
 import { Ionicons } from '@expo/vector-icons';
-import type { ComponentProps, ReactNode } from 'react';
+import { useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
   Pressable,
@@ -156,29 +156,46 @@ export function Field({
   hint,
   style,
   multiline,
+  secureTextEntry,
   ...rest
 }: TextInputProps & { label: string; hint?: string }) {
   const theme = useTheme();
+  // 비밀번호 칸(secureTextEntry)에는 '보기/가리기' 토글(눈 아이콘)을 띄웁니다.
+  const [reveal, setReveal] = useState(false);
   return (
     <View style={styles.field}>
       <ThemedText type="smallBold" themeColor="textSecondary">
         {label}
       </ThemedText>
-      <TextInput
-        placeholderTextColor={theme.textMuted}
-        multiline={multiline}
-        style={[
-          styles.input,
-          {
-            backgroundColor: theme.backgroundElement,
-            borderColor: theme.border,
-            color: theme.text,
-          },
-          multiline && styles.inputMultiline,
-          style,
-        ]}
-        {...rest}
-      />
+      <View style={styles.inputWrap}>
+        <TextInput
+          placeholderTextColor={theme.textMuted}
+          multiline={multiline}
+          secureTextEntry={secureTextEntry && !reveal}
+          style={[
+            styles.input,
+            {
+              backgroundColor: theme.backgroundElement,
+              borderColor: theme.border,
+              color: theme.text,
+            },
+            multiline && styles.inputMultiline,
+            secureTextEntry ? styles.inputWithToggle : null,
+            style,
+          ]}
+          {...rest}
+        />
+        {secureTextEntry ? (
+          <Pressable
+            onPress={() => setReveal((v) => !v)}
+            hitSlop={8}
+            accessibilityRole="button"
+            accessibilityLabel={reveal ? '비밀번호 가리기' : '비밀번호 보기'}
+            style={styles.inputToggle}>
+            <Ionicons name={reveal ? 'eye-off-outline' : 'eye-outline'} size={22} color={theme.textMuted} />
+          </Pressable>
+        ) : null}
+      </View>
       {hint ? (
         <ThemedText type="caption" themeColor="textMuted">
           {hint}
@@ -333,6 +350,17 @@ const styles = StyleSheet.create({
     minHeight: 44,
   },
   inputMultiline: { minHeight: 120, textAlignVertical: 'top' },
+  inputWrap: { position: 'relative', justifyContent: 'center' },
+  inputWithToggle: { paddingRight: 48 },
+  inputToggle: {
+    position: 'absolute',
+    right: Spacing.one,
+    top: 0,
+    bottom: 0,
+    width: 44,
+    alignItems: 'center',
+    justifyContent: 'center',
+  },
   toggle: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one },
   listRow: {
     flexDirection: 'row',
