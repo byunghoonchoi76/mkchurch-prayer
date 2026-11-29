@@ -30,6 +30,8 @@ export default function SignInScreen() {
   const [busy, setBusy] = useState(false);
   const [notice, setNotice] = useState<string>();
   const [error, setError] = useState<string>();
+  // 로그인·가입 실패할 때마다 1씩 올려 비밀번호 칸을 흔듭니다.
+  const [shake, setShake] = useState(0);
 
   const submitLocal = async (role: Role) => {
     setBusy(true);
@@ -73,6 +75,7 @@ export default function SignInScreen() {
       router.back();
     } catch (e) {
       setError(e instanceof Error ? e.message : '로그인하지 못했습니다.');
+      setShake((n) => n + 1); // 비밀번호 틀림 등 실패 → 비밀번호 칸 흔들기
     } finally {
       setBusy(false);
     }
@@ -101,7 +104,7 @@ export default function SignInScreen() {
             autoCapitalize="none"
             keyboardType="email-address"
           />
-          <Field label="비밀번호" value={password} onChangeText={setPassword} secureTextEntry />
+          <Field label="비밀번호" value={password} onChangeText={setPassword} secureTextEntry shakeSignal={shake} />
           {mode === 'signUp' ? <ConsentCheck checked={agreed} onChange={setAgreed} withTerms /> : null}
           {notice ? (
             <ThemedText type="small" themeColor="success">

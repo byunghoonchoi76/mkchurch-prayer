@@ -1,8 +1,10 @@
 /** 앱 전반에서 반복해서 쓰는 작은 UI 조각 모음. */
 import { Ionicons } from '@expo/vector-icons';
-import { useState, type ComponentProps, type ReactNode } from 'react';
+import { useEffect, useRef, useState, type ComponentProps, type ReactNode } from 'react';
 import {
   ActivityIndicator,
+  Animated,
+  Platform,
   Pressable,
   StyleSheet,
   TextInput,
@@ -157,17 +159,32 @@ export function Field({
   style,
   multiline,
   secureTextEntry,
+  shakeSignal,
   ...rest
-}: TextInputProps & { label: string; hint?: string }) {
+}: TextInputProps & {
+  label: string;
+  hint?: string;
+  /** 값이 바뀔 때마다 입력란을 좌우로 흔듭니다. (예: 로그인 실패 시) 0·undefined면 흔들지 않음 */
+  shakeSignal?: number;
+}) {
   const theme = useTheme();
   // 비밀번호 칸(secureTextEntry)에는 '보기/가리기' 토글(눈 아이콘)을 띄웁니다.
   const [reveal, setReveal] = useState(false);
+  // 흔들림 애니메이션 — shakeSignal 이 바뀌면 좌우로 짧게 흔듭니다.
+  const shakeX = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (!shakeSignal) return; // 첫 렌더(0·undefined)에서는 흔들지 않음
+    const useNative = Platform.OS !== 'web';
+    const step = (toValue: number, duration: number) =>
+      Animated.timing(shakeX, { toValue, duration, useNativeDriver: useNative });
+    Animated.sequence([step(8, 50), step(-8, 50), step(6, 50), step(-6, 50), step(3, 40), step(0, 40)]).start();
+  }, [shakeSignal, shakeX]);
   return (
     <View style={styles.field}>
       <ThemedText type="smallBold" themeColor="textSecondary">
         {label}
       </ThemedText>
-      <View style={styles.inputWrap}>
+      <Animated.View style={[styles.inputWrap, { transform: [{ translateX: shakeX }] }]}>
         <TextInput
           placeholderTextColor={theme.textMuted}
           multiline={multiline}
@@ -195,7 +212,7 @@ export function Field({
             <Ionicons name={reveal ? 'eye-off-outline' : 'eye-outline'} size={22} color={theme.textMuted} />
           </Pressable>
         ) : null}
-      </View>
+      </Animated.View>
       {hint ? (
         <ThemedText type="caption" themeColor="textMuted">
           {hint}
