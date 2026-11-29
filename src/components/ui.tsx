@@ -222,6 +222,10 @@ export function Field({
   );
 }
 
+// 웹/웹뷰(TWA·iOS WebView)에서 input 이 포커스될 때 그려지는 기본 아웃라인을 없앱니다.
+// (플로팅 라벨은 바깥 래퍼에 테두리가 있어, input 아웃라인까지 뜨면 박스가 이중으로 보임)
+const noFocusOutline = (Platform.OS === 'web' ? { outlineStyle: 'none', outlineWidth: 0 } : null) as TextInputProps['style'];
+
 /**
  * 플로팅 라벨 입력란 — 라벨이 처음엔 입력란 안(placeholder 자리)에 있다가,
  * 포커스되거나 값이 있으면 위로 작게 떠오릅니다.
@@ -269,7 +273,7 @@ export function FloatingField({
             setFocused(false);
             onBlur?.(e);
           }}
-          style={[styles.floatingInput, { color: theme.text }, style]}
+          style={[styles.floatingInput, { color: theme.text }, noFocusOutline, style]}
           {...rest}
         />
       </View>
