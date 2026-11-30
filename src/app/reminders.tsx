@@ -37,7 +37,7 @@ export default function RemindersScreen() {
           </ThemedText>
           {Platform.OS === 'web' ? (
             <ThemedText type="caption" themeColor="textMuted" style={styles.centerText}>
-              아이폰은 사파리에서 <ThemedText type="caption" themeColor="primary">공유 → 홈 화면에 추가</ThemedText> 로 앱을 설치한 뒤 열면 알림을 받을 수 있어요.
+              아이폰은 사파리에서 <ThemedText type="caption" themeColor="primary">공유 → 홈 화면에 추가</ThemedText> 한 웹앱에서 열면 알림을 받을 수 있어요.
             </ThemedText>
           ) : null}
         </Card>
@@ -111,7 +111,7 @@ export default function RemindersScreen() {
 
       <Card style={styles.tip}>
         <ThemedText type="caption" themeColor="textSecondary">
-          · 알림을 여러 개 만들어 새벽·저녁 등 원하는 시간마다 받을 수 있어요.{'\n'}· 안드로이드/PC는 브라우저에서 바로 받을 수 있어요.{'\n'}· 아이폰은 사파리에서 <ThemedText type="caption" themeColor="primary">공유 → 홈 화면에 추가</ThemedText> 로 설치한 앱에서 열어야 알림이 옵니다.{'\n'}· 기기마다 따로 설정합니다(각 기기에서 한 번씩 켜 주세요).
+          · 알림을 여러 개 만들어 새벽·저녁 등 원하는 시간마다 받을 수 있어요.{'\n'}· 안드로이드는 앱이나 브라우저에서 바로 받을 수 있어요. (PC는 브라우저에서){'\n'}· 아이폰은 사파리에서 <ThemedText type="caption" themeColor="primary">공유 → 홈 화면에 추가</ThemedText> 한 웹앱에서 열어야 알림이 와요.{'\n'}· 기기마다 따로 설정합니다(각 기기에서 한 번씩 켜 주세요).
         </ThemedText>
       </Card>
     </Screen>
