@@ -1,11 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Modal, PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Modal, PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Badge, Button, Card, ListRow, SectionHeader, Toggle } from '@/components/ui';
+import { ChurchInfo } from '@/constants/church';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -448,6 +449,11 @@ function MusicSettings() {
     }
   };
 
+  // 배경음악 출처(크레딧) — 사용 허가 조건으로 출처를 표기합니다. (곡 이름과 1:1)
+  const credits = (ChurchInfo.prayerBgmCredits ?? [])
+    .map((credit, i) => ({ credit, name: bgm.options.find((o) => o.id === `track-${i}`)?.name ?? `음악 ${i + 1}` }))
+    .filter((c) => c.credit);
+
   return (
     <View>
       <SectionHeader title="기도 배경음악" />
@@ -487,6 +493,27 @@ function MusicSettings() {
             </ThemedText>
           </>
         ) : null}
+
+        {/* 배경음악 출처(크레딧) — 켜짐 여부와 상관없이 항상 표시 */}
+        {credits.length ? (
+          <>
+            <View style={[styles.sep, { backgroundColor: theme.border }]} />
+            {credits.map((c, i) => (
+              <Pressable
+                key={i}
+                onPress={() => void Linking.openURL(ChurchInfo.prayerBgmCreditUrl).catch(() => {})}
+                style={styles.bgmCreditRow}>
+                <Ionicons name="musical-notes-outline" size={13} color={theme.textMuted} />
+                <ThemedText type="caption" themeColor="textMuted" style={styles.flexShrink}>
+                  ‘{c.name}’ 음악 출처{' '}
+                  <ThemedText type="caption" style={{ color: theme.primary }}>
+                    {c.credit}
+                  </ThemedText>
+                </ThemedText>
+              </Pressable>
+            ))}
+          </>
+        ) : null}
       </Card>
     </View>
   );
@@ -495,6 +522,7 @@ function MusicSettings() {
 const styles = StyleSheet.create({
   sep: { height: StyleSheet.hairlineWidth, marginVertical: Spacing.one },
   copyright: { textAlign: 'center', marginTop: Spacing.two, marginBottom: Spacing.one },
+  bgmCreditRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, paddingVertical: 2 },
 
   // 기도 목표
   flexShrink: { flexShrink: 1 },

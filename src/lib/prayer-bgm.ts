@@ -358,7 +358,7 @@ function listTracks(): string[] {
 }
 
 /** 곡 순서대로의 제목 (ChurchInfo.prayerBgmUrls 순서와 1:1) */
-const TRACK_NAMES = ['은혜로운 기도', '평안함의 기도', '고요한 기도'];
+const TRACK_NAMES = ['은혜로운 기도', '평안함의 기도', '고요한 기도', '평화의 기도'];
 
 /** 설정에서 고를 수 있는 배경음악 목록 — 랜덤 · 곡별 (내장 합성음은 기도와 맞지 않아 제외) */
 export function prayerMusicOptions(): PrayerMusicOption[] {

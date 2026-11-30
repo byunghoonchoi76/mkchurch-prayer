@@ -27,7 +27,17 @@ export const ChurchInfo = {
     'https://jwfbmsmasgmbstjizfab.supabase.co/storage/v1/object/public/prayer-bgm/prayer-1.MP3',
     'https://jwfbmsmasgmbstjizfab.supabase.co/storage/v1/object/public/prayer-bgm/prayer-2.MP3',
     'https://jwfbmsmasgmbstjizfab.supabase.co/storage/v1/object/public/prayer-bgm/prayer-3.MP3',
+    'https://jwfbmsmasgmbstjizfab.supabase.co/storage/v1/object/public/prayer-bgm/prayer-4.MP3',
   ],
+  // 배경음악 출처(크레딧) — prayerBgmUrls 순서와 1:1. 빈 문자열이면 출처 표기를 생략합니다.
+  // 4번째 곡('평화의 기도')은 YouTube @christian-bgm 채널의 사용 허가를 받아 출처를 표기합니다.
+  prayerBgmCredits: [
+    '',
+    '',
+    '',
+    'YouTube @christian-bgm',
+  ] as string[],
+  prayerBgmCreditUrl: 'https://www.youtube.com/@christian-bgm',
 } as const;
 
 /**
