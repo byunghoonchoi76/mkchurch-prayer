@@ -1,7 +1,9 @@
+import AsyncStorage from '@react-native-async-storage/async-storage';
 import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
+import { isNativeNotify, nativeRequest, postToNative } from '@/lib/native-bridge';
 import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 
 /**
@@ -68,6 +70,8 @@ export function urlBase64ToUint8Array(base64: string): Uint8Array {
 }
 
 function isSupported(): boolean {
+  // iOS 앱(WebView)은 웹푸시가 안 되지만, 네이티브 로컬 알림으로 지원합니다.
+  if (isNativeNotify()) return true;
   return (
     Platform.OS === 'web' &&
     typeof window !== 'undefined' &&
@@ -75,6 +79,32 @@ function isSupported(): boolean {
     'PushManager' in window &&
     'Notification' in window
   );
+}
+
+// ── 네이티브(iOS 앱) 로컬 알림 ─────────────────────────────────────
+/** 네이티브 알림에 쓸 문구 (웹 푸시 메시지와 동일 톤). */
+const NATIVE_MSG = { title: '기도할 시간이에요 🙏', body: '오늘도 기도로 하나님과 만나요.' };
+/** 네이티브 알림 설정을 이 기기에 저장하는 키. (서버 없이 기기별로 유지) */
+const NATIVE_STORE_KEY = 'church-app/native-reminders';
+
+async function loadNativeReminders(): Promise<{ items: ReminderItem[]; enabled: boolean } | null> {
+  try {
+    const raw = await AsyncStorage.getItem(NATIVE_STORE_KEY);
+    if (!raw) return null;
+    const parsed = JSON.parse(raw) as { items?: ReminderItem[]; enabled?: boolean };
+    if (!Array.isArray(parsed.items)) return null;
+    return { items: parsed.items, enabled: !!parsed.enabled };
+  } catch {
+    return null;
+  }
+}
+
+async function saveNativeReminders(items: ReminderItem[], enabled: boolean): Promise<void> {
+  try {
+    await AsyncStorage.setItem(NATIVE_STORE_KEY, JSON.stringify({ items, enabled }));
+  } catch {
+    /* 저장 실패는 무시(다음 저장에서 반영) */
+  }
 }
 
 async function getRegistration(): Promise<ServiceWorkerRegistration> {
@@ -149,6 +179,21 @@ export function useReminders() {
   useEffect(() => {
     let active = true;
     (async () => {
+      // iOS 앱(네이티브): 저장해 둔 설정을 불러오고, 네이티브 알림으로 지원합니다.
+      if (isNativeNotify()) {
+        const saved = await loadNativeReminders();
+        if (active) {
+          setState((s) => ({
+            ...s,
+            supported: true,
+            permission: 'default',
+            items: saved?.items && saved.items.length ? saved.items : s.items,
+            enabled: saved?.enabled ?? false,
+          }));
+          setLoading(false);
+        }
+        return;
+      }
       if (!isSupported()) {
         if (active) {
           setState((s) => ({ ...s, supported: false, reason: '이 브라우저·기기에서는 알림을 지원하지 않습니다.' }));
@@ -232,6 +277,33 @@ export function useReminders() {
 
   /** 알림 켜기/저장: 권한 요청 → 구독 → 모든 알림(slot) 저장 */
   const save = useCallback(async () => {
+    // iOS 앱: 네이티브 로컬 알림으로 예약합니다. (서버·웹푸시 대신)
+    if (isNativeNotify()) {
+      setBusy(true);
+      setError(undefined);
+      try {
+        const items = state.items;
+        const res = await nativeRequest({
+          type: 'rem:set',
+          items: items.map((it) => ({ days: it.days, hour: it.hour, minute: it.minute })),
+          message: NATIVE_MSG,
+        });
+        if (res.ok) {
+          await saveNativeReminders(items, true);
+          setState((s) => ({ ...s, permission: 'granted', enabled: true }));
+        } else {
+          setError(
+            res.timeout
+              ? '앱 알림 설정에 응답이 없어요. 앱을 최신 버전으로 업데이트했는지 확인해 주세요.'
+              : '알림 권한이 허용되지 않았어요. 아이폰 설정 > 목양교회 기도 > 알림에서 허용해 주세요.',
+          );
+          setState((s) => ({ ...s, permission: 'denied', enabled: false }));
+        }
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!isSupported() || !supabase) return;
     setBusy(true);
     setError(undefined);
@@ -284,6 +356,24 @@ export function useReminders() {
 
   /** 테스트 알림 — 이 기기에서 알림 "표시"가 되는지 즉시 확인(서버를 거치지 않음). */
   const testNotify = useCallback(async () => {
+    // iOS 앱: 2초 뒤 네이티브 테스트 알림.
+    if (isNativeNotify()) {
+      setBusy(true);
+      setError(undefined);
+      try {
+        const res = await nativeRequest({ type: 'rem:test' });
+        if (res.ok) setState((s) => ({ ...s, permission: 'granted' }));
+        else
+          setError(
+            res.timeout
+              ? '앱 알림 설정에 응답이 없어요. 앱을 최신 버전으로 업데이트했는지 확인해 주세요.'
+              : '알림 권한이 허용되지 않았어요. 아이폰 설정 > 목양교회 기도 > 알림에서 허용해 주세요.',
+          );
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!isSupported()) return;
     setBusy(true);
     setError(undefined);
@@ -318,6 +408,19 @@ export function useReminders() {
 
   /** 알림 끄기 — 모든 slot 을 비활성화합니다(설정은 남겨 둡니다). */
   const disable = useCallback(async () => {
+    // iOS 앱: 예약된 네이티브 알림을 모두 취소합니다.
+    if (isNativeNotify()) {
+      setBusy(true);
+      setError(undefined);
+      try {
+        postToNative({ type: 'rem:disable' });
+        await saveNativeReminders(state.items, false);
+        setState((s) => ({ ...s, enabled: false }));
+      } finally {
+        setBusy(false);
+      }
+      return;
+    }
     if (!isSupported() || !supabase) return;
     setBusy(true);
     setError(undefined);
@@ -333,7 +436,7 @@ export function useReminders() {
     } finally {
       setBusy(false);
     }
-  }, []);
+  }, [state.items]);
 
   return { state, loading, busy, error, addItem, removeItem, setItemDays, setItemTime, save, disable, testNotify };
 }

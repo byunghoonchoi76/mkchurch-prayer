@@ -8,6 +8,7 @@ import { ThemedText } from '@/components/themed-text';
 import { Button, Card, LoadingState, Toggle } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
+import { isNativeNotify } from '@/lib/native-bridge';
 import { MAX_REMINDERS, type ReminderItem, useReminders } from '@/lib/reminders';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
@@ -110,9 +111,15 @@ export default function RemindersScreen() {
       </ThemedText>
 
       <Card style={styles.tip}>
-        <ThemedText type="caption" themeColor="textSecondary">
-          · 알림을 여러 개 만들어 새벽·저녁 등 원하는 시간마다 받을 수 있어요.{'\n'}· 안드로이드는 앱이나 브라우저에서 바로 받을 수 있어요. (PC는 브라우저에서){'\n'}· 아이폰은 사파리에서 <ThemedText type="caption" themeColor="primary">공유 → 홈 화면에 추가</ThemedText> 한 웹앱에서 열어야 알림이 와요.{'\n'}· 기기마다 따로 설정합니다(각 기기에서 한 번씩 켜 주세요).
-        </ThemedText>
+        {isNativeNotify() ? (
+          <ThemedText type="caption" themeColor="textSecondary">
+            · 알림을 여러 개 만들어 새벽·저녁 등 원하는 시간마다 받을 수 있어요.{'\n'}· 이 앱에서 정한 시간에 알림이 와요. 처음 저장할 때 <ThemedText type="caption" themeColor="primary">알림 허용</ThemedText> 을 눌러 주세요.{'\n'}· 기기마다 따로 설정합니다(각 기기에서 한 번씩 켜 주세요).
+          </ThemedText>
+        ) : (
+          <ThemedText type="caption" themeColor="textSecondary">
+            · 알림을 여러 개 만들어 새벽·저녁 등 원하는 시간마다 받을 수 있어요.{'\n'}· 안드로이드는 앱이나 브라우저에서 바로 받을 수 있어요. (PC는 브라우저에서){'\n'}· 아이폰은 사파리에서 <ThemedText type="caption" themeColor="primary">공유 → 홈 화면에 추가</ThemedText> 한 웹앱에서 열어야 알림이 와요.{'\n'}· 기기마다 따로 설정합니다(각 기기에서 한 번씩 켜 주세요).
+          </ThemedText>
+        )}
       </Card>
     </Screen>
   );
