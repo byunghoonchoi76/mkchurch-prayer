@@ -109,7 +109,7 @@ export default function SettingsScreen() {
             }
             right={<Badge label={dataMode === 'supabase' ? 'Supabase' : '샘플'} tone={dataMode === 'supabase' ? 'success' : 'textSecondary'} />}
           />
-          <ListRow icon="information-circle-outline" title="버전" subtitle="1.0.0" />
+          <ListRow icon="information-circle-outline" title="버전" subtitle="1.1.0" />
           {dataMode === 'sample' ? (
             <Button
               label="샘플 데이터 초기화"

@@ -2,7 +2,7 @@
   "expo": {
     "name": "목양교회 기도",
     "slug": "guri-mokyang-prayer",
-    "version": "1.0.0",
+    "version": "1.1.0",
     "orientation": "portrait",
     "icon": "./assets/images/icon.png",
     "scheme": "churchprayer",
