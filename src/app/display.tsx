@@ -7,7 +7,20 @@ import { Animated, Easing, Platform, Pressable, StyleSheet, Text, useWindowDimen
 import { Fonts } from '@/constants/theme';
 import { repository, useAsyncData } from '@/lib/data';
 
-const HERO = require('@/assets/images/prayer-home-hero.jpg');
+// 본당 디스플레이 배경 — 여러 장을 천천히 크로스페이드로 순환합니다.
+// 단조로움을 덜고, 24시간 켜 두는 모니터의 번인(화면 잔상)도 예방합니다.
+const BACKGROUNDS = [
+  require('@/assets/images/display-bg/bg-01.jpg'),
+  require('@/assets/images/display-bg/bg-02.jpg'),
+  require('@/assets/images/display-bg/bg-03.jpg'),
+  require('@/assets/images/display-bg/bg-04.jpg'),
+  require('@/assets/images/display-bg/bg-05.jpg'),
+  require('@/assets/images/display-bg/bg-06.jpg'),
+  require('@/assets/images/display-bg/bg-07.jpg'),
+  require('@/assets/images/display-bg/bg-08.jpg'),
+];
+const SLIDE_MS = 45000; // 배경 전환 간격 (약 45초)
+const FADE_MS = 2500; // 크로스페이드(겹쳐 서서히 전환) 시간
 const REFRESH_MS = 10000; // 10초마다 최신 합계 반영
 const GOLD = '#F2C14E';
 
@@ -130,6 +143,36 @@ export default function PrayerWallDisplay() {
     // eslint-disable-next-line react-hooks/exhaustive-deps
   }, []);
 
+  // 배경 슬라이드쇼 — 아래층(base, 완전 불투명) 위로 다음 이미지(top)가
+  // 서서히 나타나며 전환됩니다. 처음 시작 이미지는 시간대에 따라 달라집니다.
+  const initialBg = new Date().getHours() % BACKGROUNDS.length;
+  const bgIdxRef = useRef(initialBg);
+  const [bgBase, setBgBase] = useState(initialBg);
+  const [bgTop, setBgTop] = useState<number | null>(null);
+  const bgFade = useRef(new Animated.Value(0)).current;
+  useEffect(() => {
+    if (BACKGROUNDS.length < 2) return;
+    const id = setInterval(() => {
+      const next = (bgIdxRef.current + 1) % BACKGROUNDS.length;
+      setBgTop(next);
+      bgFade.setValue(0);
+      Animated.timing(bgFade, {
+        toValue: 1,
+        duration: FADE_MS,
+        easing: Easing.inOut(Easing.quad),
+        useNativeDriver: Platform.OS !== 'web',
+      }).start(({ finished }) => {
+        if (!finished) return;
+        bgIdxRef.current = next;
+        setBgBase(next); // 전환 완료 → 아래층을 새 이미지로 교체하고 위층 제거
+        setBgTop(null);
+        bgFade.setValue(0);
+      });
+    }, SLIDE_MS);
+    return () => clearInterval(id);
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, []);
+
   // 화면이 꺼지지 않도록(웹) 베스트-에포트 화면 잠금.
   useEffect(() => {
     if (Platform.OS !== 'web' || typeof navigator === 'undefined' || !('wakeLock' in navigator)) return;
@@ -201,7 +244,12 @@ export default function PrayerWallDisplay() {
   return (
     <View style={styles.root}>
       <Stack.Screen options={{ headerShown: false, title: '본당 기도 디스플레이' }} />
-      <Image source={HERO} style={StyleSheet.absoluteFill} contentFit="cover" />
+      <Image source={BACKGROUNDS[bgBase]} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} />
+      {bgTop !== null ? (
+        <Animated.View style={[StyleSheet.absoluteFill, { opacity: bgFade }]}>
+          <Image source={BACKGROUNDS[bgTop]} style={StyleSheet.absoluteFill} contentFit="cover" transition={0} />
+        </Animated.View>
+      ) : null}
       <View style={[StyleSheet.absoluteFill, styles.overlay]} />
 
       <View style={styles.content}>
