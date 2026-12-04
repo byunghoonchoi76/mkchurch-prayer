@@ -1,7 +1,7 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useFocusEffect, useRouter } from 'expo-router';
 import { useCallback, useEffect, useRef, useState } from 'react';
-import { Linking, Modal, PanResponder, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
+import { Linking, Modal, PanResponder, Platform, Pressable, StyleSheet, Text, TextInput, View } from 'react-native';
 
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
@@ -301,20 +301,35 @@ function GoalSettings() {
 function FontSizeSettings() {
   const theme = useTheme();
   const { pt, setPt } = useFontScaleControl();
-  const [trackW, setTrackW] = useState(0);
   const frac = (pt - MIN_PT) / (MAX_PT - MIN_PT);
 
-  const apply = (x: number) => {
-    if (trackW <= 0) return;
-    const f = Math.min(1, Math.max(0, x / trackW));
-    setPt(MIN_PT + f * (MAX_PT - MIN_PT));
-  };
+  // PanResponder 는 한 번만 생성되므로(최초 렌더 캡처), 최신 값은 ref 로 읽습니다.
+  // (예전엔 trackW 를 state 로 클로저에 가둬 항상 0 → 드래그가 먹히지 않았음)
+  const trackWRef = useRef(0);
+  const trackLeftRef = useRef(0);
+  const setPtRef = useRef(setPt);
+  setPtRef.current = setPt;
+
+  const applyAt = useRef((pageX: number) => {
+    const w = trackWRef.current;
+    if (w <= 0) return;
+    const f = Math.min(1, Math.max(0, (pageX - trackLeftRef.current) / w));
+    setPtRef.current(MIN_PT + f * (MAX_PT - MIN_PT));
+  }).current;
+
   const pan = useRef(
     PanResponder.create({
       onStartShouldSetPanResponder: () => true,
+      onStartShouldSetPanResponderCapture: () => true,
       onMoveShouldSetPanResponder: () => true,
-      onPanResponderGrant: (e) => apply(e.nativeEvent.locationX),
-      onPanResponderMove: (e) => apply(e.nativeEvent.locationX),
+      onMoveShouldSetPanResponderCapture: () => true,
+      // 트랙 좌측의 화면상 절대 X = 터치 시작 pageX − 트랙 내부 위치(locationX).
+      onPanResponderGrant: (e, g) => {
+        trackLeftRef.current = g.x0 - e.nativeEvent.locationX;
+        applyAt(g.x0);
+      },
+      onPanResponderMove: (_e, g) => applyAt(g.moveX),
+      onPanResponderTerminationRequest: () => false,
     }),
   ).current;
 
@@ -341,10 +356,16 @@ function FontSizeSettings() {
           <Pressable onPress={() => setPt(pt - 1)} hitSlop={12} style={styles.gaBtn}>
             <Text style={{ fontSize: 16, color: theme.textSecondary, fontWeight: '700' }}>가</Text>
           </Pressable>
-          <View style={styles.trackWrap} onLayout={(e) => setTrackW(e.nativeEvent.layout.width)} {...pan.panHandlers}>
-            <View style={[styles.track, { backgroundColor: theme.border }]} />
-            <View style={[styles.trackFill, { width: `${frac * 100}%`, backgroundColor: theme.primary }]} />
-            <View style={[styles.thumb, { left: `${frac * 100}%`, backgroundColor: theme.primary, borderColor: theme.card }]} />
+          {/* 웹(앱=WebView)에서 가로 드래그를 세로 스크롤이 가로채지 않도록 touch-action:none */}
+          <View
+            style={[styles.trackWrap, Platform.OS === 'web' ? ({ touchAction: 'none' } as object) : null]}
+            onLayout={(e) => {
+              trackWRef.current = e.nativeEvent.layout.width;
+            }}
+            {...pan.panHandlers}>
+            <View pointerEvents="none" style={[styles.track, { backgroundColor: theme.border }]} />
+            <View pointerEvents="none" style={[styles.trackFill, { width: `${frac * 100}%`, backgroundColor: theme.primary }]} />
+            <View pointerEvents="none" style={[styles.thumb, { left: `${frac * 100}%`, backgroundColor: theme.primary, borderColor: theme.card }]} />
           </View>
           <Pressable onPress={() => setPt(pt + 1)} hitSlop={12} style={styles.gaBtn}>
             <Text style={{ fontSize: 30, color: theme.textSecondary, fontWeight: '800' }}>가</Text>
