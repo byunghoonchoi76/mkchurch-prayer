@@ -9,7 +9,7 @@ import { Button, Card, LoadingState, Toggle } from '@/components/ui';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { isNativeNotify } from '@/lib/native-bridge';
-import { MAX_REMINDERS, type ReminderItem, useReminders } from '@/lib/reminders';
+import { MAX_REMINDERS, permissionHelpText, type ReminderItem, useReminders } from '@/lib/reminders';
 
 const WEEKDAYS = ['일', '월', '화', '수', '목', '금', '토'];
 
@@ -38,7 +38,7 @@ export default function RemindersScreen() {
           </ThemedText>
           {Platform.OS === 'web' ? (
             <ThemedText type="caption" themeColor="textMuted" style={styles.centerText}>
-              아이폰은 사파리에서 <ThemedText type="caption" themeColor="primary">공유 → 홈 화면에 추가</ThemedText> 한 웹앱에서 열면 알림을 받을 수 있어요.
+              아이폰은 App Store의 <ThemedText type="caption" themeColor="primary">‘목양교회 기도’</ThemedText> 앱을, 안드로이드는 Google Play의 앱을 설치하면 알림을 받을 수 있어요.
             </ThemedText>
           ) : null}
         </Card>
@@ -62,7 +62,7 @@ export default function RemindersScreen() {
         </View>
         {state.permission === 'denied' ? (
           <ThemedText type="caption" themeColor="danger" style={styles.mt}>
-            브라우저에서 알림이 차단되어 있습니다. 사이트 설정에서 알림을 허용해 주세요.
+            {permissionHelpText()}
           </ThemedText>
         ) : null}
       </Card>
@@ -117,7 +117,7 @@ export default function RemindersScreen() {
           </ThemedText>
         ) : (
           <ThemedText type="caption" themeColor="textSecondary">
-            · 알림을 여러 개 만들어 새벽·저녁 등 원하는 시간마다 받을 수 있어요.{'\n'}· 안드로이드는 앱이나 브라우저에서 바로 받을 수 있어요. (PC는 브라우저에서){'\n'}· 아이폰은 사파리에서 <ThemedText type="caption" themeColor="primary">공유 → 홈 화면에 추가</ThemedText> 한 웹앱에서 열어야 알림이 와요.{'\n'}· 기기마다 따로 설정합니다(각 기기에서 한 번씩 켜 주세요).
+            · 알림을 여러 개 만들어 새벽·저녁 등 원하는 시간마다 받을 수 있어요.{'\n'}· 처음 저장할 때 <ThemedText type="caption" themeColor="primary">알림 허용</ThemedText> 을 눌러 주세요. 안드로이드 앱에서 바로 알림을 받을 수 있어요.{'\n'}· 알림이 오지 않으면 휴대폰 설정 &gt; 앱 &gt; 목양교회 기도 &gt; 알림이 켜져 있는지 확인해 주세요.{'\n'}· 아이폰은 App Store의 ‘목양교회 기도’ 앱에서 알림을 받을 수 있어요.{'\n'}· 기기마다 따로 설정합니다(각 기기에서 한 번씩 켜 주세요).
           </ThemedText>
         )}
       </Card>

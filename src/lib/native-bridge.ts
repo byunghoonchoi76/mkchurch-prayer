@@ -30,6 +30,26 @@ export function isNativeNotify(): boolean {
   return !!(n && n.notify);
 }
 
+/**
+ * 안드로이드 설치형 앱(Google Play의 TWA) 또는 홈 화면에 추가한 PWA에서
+ * 실행 중인지. (일반 브라우저 탭과 구분해 알림 권한 안내 문구를 다르게 보여 줍니다.)
+ */
+export function isAndroidApp(): boolean {
+  if (typeof navigator === 'undefined') return false;
+  const ua = navigator.userAgent || '';
+  if (!/Android/i.test(ua)) return false;
+  // TWA(앱)는 referrer 가 android-app:// 로 시작하고, 홈 화면 추가 PWA는 standalone 표시.
+  const twaReferrer = typeof document !== 'undefined' && (document.referrer || '').startsWith('android-app://');
+  let standalone = false;
+  try {
+    standalone =
+      typeof window !== 'undefined' && !!window.matchMedia && window.matchMedia('(display-mode: standalone)').matches;
+  } catch {
+    /* 무시 */
+  }
+  return twaReferrer || standalone;
+}
+
 /** 앱으로 메시지를 보냅니다. 성공하면 true. */
 export function postToNative(msg: unknown): boolean {
   if (typeof window === 'undefined') return false;

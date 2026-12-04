@@ -3,7 +3,7 @@ import { useCallback, useEffect, useState } from 'react';
 import { Platform } from 'react-native';
 
 import { useAuth } from '@/lib/auth';
-import { isNativeNotify, nativeRequest, postToNative } from '@/lib/native-bridge';
+import { isAndroidApp, isNativeNotify, nativeRequest, postToNative } from '@/lib/native-bridge';
 import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 
 /**
@@ -79,6 +79,17 @@ function isSupported(): boolean {
     'PushManager' in window &&
     'Notification' in window
   );
+}
+
+/** 알림 권한이 막혔을 때, 지금 기기에 맞는 "허용하는 방법" 안내 문구. */
+export function permissionHelpText(): string {
+  if (isNativeNotify()) {
+    return '알림 권한이 꺼져 있어요. 아이폰 설정 > 목양교회 기도 > 알림에서 허용해 주세요.';
+  }
+  if (isAndroidApp()) {
+    return '알림 권한이 꺼져 있어요. 휴대폰 설정 > 앱 > 목양교회 기도 > 알림에서 켜 주세요. (앱 아이콘을 길게 눌러 ‘앱 정보 > 알림’에서도 켤 수 있어요.)';
+  }
+  return '알림 권한이 꺼져 있어요. 브라우저 주소창의 자물쇠(사이트 설정)에서 알림을 허용해 주세요.';
 }
 
 // ── 네이티브(iOS 앱) 로컬 알림 ─────────────────────────────────────
@@ -311,7 +322,7 @@ export function useReminders() {
       const permission = await Notification.requestPermission();
       if (permission !== 'granted') {
         setState((s) => ({ ...s, permission, enabled: false }));
-        setError('알림 권한이 허용되지 않았습니다. 브라우저 설정에서 알림을 허용해 주세요.');
+        setError(permissionHelpText());
         return;
       }
       const reg = await getRegistration();
@@ -348,7 +359,9 @@ export function useReminders() {
 
       setState((s) => ({ ...s, permission, enabled: true }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : '알림을 저장하지 못했습니다.');
+      const msg = e instanceof Error ? e.message : '';
+      // 권한 관련(예: "No notification permission...")이면 원시 영문 대신 친절한 안내로.
+      setError(/permission/i.test(msg) ? permissionHelpText() : msg || '알림을 저장하지 못했습니다.');
     } finally {
       setBusy(false);
     }
@@ -384,7 +397,7 @@ export function useReminders() {
       }
       if (permission !== 'granted') {
         setState((s) => ({ ...s, permission }));
-        setError('알림 권한이 허용되지 않았습니다. 브라우저 설정에서 알림을 허용해 주세요.');
+        setError(permissionHelpText());
         return;
       }
       const reg = await getRegistration();
@@ -400,7 +413,10 @@ export function useReminders() {
       } as NotificationOptions);
       setState((s) => ({ ...s, permission }));
     } catch (e) {
-      setError(e instanceof Error ? e.message : '테스트 알림을 띄우지 못했습니다.');
+      const msg = e instanceof Error ? e.message : '';
+      // "Failed to execute 'showNotification' ... No notification permission..." 같은
+      // 원시 영문 오류 대신, 기기에 맞는 친절한 권한 안내를 보여 줍니다.
+      setError(/permission/i.test(msg) ? permissionHelpText() : msg || '테스트 알림을 띄우지 못했습니다.');
     } finally {
       setBusy(false);
     }
