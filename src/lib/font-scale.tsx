@@ -83,27 +83,6 @@ function applyFont(key: FontKey) {
   document.documentElement.style.setProperty('--font-display', optionOf(key).stack);
 }
 
-/**
- * 기기(브라우저·OS)의 글자 크기 설정을 본문 글자에 반영되게 합니다.
- * react-native-web 는 기본적으로 html 에 `text-size-adjust: 100%` 를 걸어
- * 시스템 글꼴 배율을 무시하는데, 이를 `auto` 로 풀어 큰 글꼴 설정이 적용되게 합니다.
- * (시스템 글꼴이 '보통'이면 auto==100% 라 기존과 동일 — 회귀 없음)
- */
-function enableSystemFontScaling() {
-  if (typeof document === 'undefined') return;
-  try {
-    const root = document.documentElement;
-    root.style.setProperty('-webkit-text-size-adjust', 'auto', 'important');
-    root.style.setProperty('text-size-adjust', 'auto', 'important');
-    if (document.body) {
-      document.body.style.setProperty('-webkit-text-size-adjust', 'auto', 'important');
-      document.body.style.setProperty('text-size-adjust', 'auto', 'important');
-    }
-  } catch {
-    /* 무시 */
-  }
-}
-
 type FontCtx = {
   pt: number;
   scale: number;
@@ -117,11 +96,6 @@ const Ctx = createContext<FontCtx>({ pt: DEFAULT_PT, scale: 1, setPt: () => {}, 
 export function FontScaleProvider({ children }: { children: ReactNode }) {
   const [pt, setPtState] = useState(DEFAULT_PT);
   const [family, setFamilyState] = useState<FontKey>('default');
-
-  // 기기(브라우저·OS)의 글자 크기 설정이 본문에 반영되도록 한 번 열어 줍니다.
-  useEffect(() => {
-    enableSystemFontScaling();
-  }, []);
 
   useEffect(() => {
     AsyncStorage.getItem(PT_KEY)
