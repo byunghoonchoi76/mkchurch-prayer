@@ -196,16 +196,41 @@ function ChurchTotalBlock({ seconds, ready }: { seconds: number; ready: boolean 
   const theme = useTheme();
   const animated = useCountUp(ready ? seconds : 0);
 
+  // 숫자가 화면 폭을 넘어 잘리지 않도록, '실제 렌더 폭'을 재서 글꼴을 자동 축소합니다.
+  // (큰 누적 숫자나 큰 시스템 글꼴 배율에서도 한 줄에 꽉 맞게 들어갑니다.)
+  const BASE_FONT = 32;
+  const [availW, setAvailW] = useState(0);
+  const [naturalW, setNaturalW] = useState(0);
+  const finalText = ready ? formatChurchTotal(seconds) : '—'; // 최종(최대 폭) 값 — 크기 계산 기준
+  const shownText = ready ? formatChurchTotal(animated) : '—'; // 카운트업으로 올라가는 표시값
+  const scale = availW > 0 && naturalW > 0 ? Math.min(1, (availW * 0.98) / naturalW) : 1;
+  const valueFont = Math.max(16, Math.round(BASE_FONT * scale));
+
   return (
-    <View style={styles.churchTotal} accessibilityRole="summary">
+    <View
+      style={styles.churchTotal}
+      onLayout={(e) => setAvailW(e.nativeEvent.layout.width)}
+      accessibilityRole="summary">
       <View style={styles.churchLabelRow}>
         <Ionicons name="people" size={17} color={theme.textMuted} />
         <ThemedText themeColor="textMuted" fixed style={styles.churchLabelText}>
           온 성도가 함께
         </ThemedText>
       </View>
-      <ThemedText fixed numberOfLines={1} style={[styles.churchValue, { color: theme.primary }]}>
-        {ready ? formatChurchTotalPrecise(animated) : '—'}
+      {/* 화면엔 안 보이는 측정용 — 최종값의 자연 너비를 재서 위 글꼴 크기를 정합니다. */}
+      <ThemedText
+        fixed
+        numberOfLines={1}
+        importantForAccessibility="no-hide-descendants"
+        onLayout={(e) => setNaturalW(e.nativeEvent.layout.width)}
+        style={[styles.churchValue, styles.churchValueMeasure]}>
+        {finalText}
+      </ThemedText>
+      <ThemedText
+        fixed
+        numberOfLines={1}
+        style={[styles.churchValue, { color: theme.primary, fontSize: valueFont, lineHeight: Math.round(valueFont * 1.3) }]}>
+        {shownText}
       </ThemedText>
       <ThemedText themeColor="textMuted" fixed style={styles.churchLabelText}>
         기도하고 있습니다
@@ -1202,6 +1227,8 @@ const styles = StyleSheet.create({
   churchLabelRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one },
   churchLabelText: { fontSize: 16, fontWeight: '600' },
   churchValue: { fontSize: 32, lineHeight: 42, fontWeight: '800', letterSpacing: -0.3, fontVariant: ['tabular-nums'], paddingVertical: 2 },
+  // 자연 너비 측정 전용(레이아웃·화면에 영향 없음).
+  churchValueMeasure: { position: 'absolute', opacity: 0, left: 0, top: 0 },
   // 기도 모드 안 — 실시간으로 올라가는 온 성도 누적
   focusChurch: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.one, marginTop: Spacing.one },
   tabular: { fontVariant: ['tabular-nums'] },
