@@ -62,7 +62,10 @@ function displayUrl(): string {
 export default function AdminDashboardScreen() {
   const router = useRouter();
   const theme = useTheme();
-  const { user, isAdmin } = useAuth();
+  const { user, isAdmin, isParishAdmin } = useAuth();
+  // 교구 교역자는 본인 교구만 열람(관리자 전용 관리 기능은 숨김). DB에서도 교구별로 제한됩니다.
+  const scopedParish = !isAdmin && isParishAdmin ? (user?.parish ?? '') : '';
+  const dashTitle = isAdmin ? '관리자 대시보드' : scopedParish ? `${scopedParish} 현황` : '교구 현황';
   const [query, setQuery] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -99,7 +102,7 @@ export default function AdminDashboardScreen() {
     return { memberCount, communalCount: communal.length, members, prayerStats };
   }, []);
 
-  if (!isAdmin) {
+  if (!isAdmin && !isParishAdmin) {
     return (
       <Screen>
         <Stack.Screen options={{ title: '관리자 대시보드' }} />
@@ -130,7 +133,19 @@ export default function AdminDashboardScreen() {
 
   return (
     <Screen onRefresh={summary.reload}>
-      <Stack.Screen options={{ title: '관리자 대시보드' }} />
+      <Stack.Screen options={{ title: dashTitle }} />
+
+      {scopedParish ? (
+        <Card style={styles.scopeBanner}>
+          <Ionicons name="people-circle-outline" size={20} color={theme.primary} />
+          <ThemedText type="caption" themeColor="textSecondary" style={styles.flex}>
+            <ThemedText type="smallBold" themeColor="primary">
+              {scopedParish}
+            </ThemedText>{' '}
+            교역자로 로그인했어요. 본인 교구의 현황만 표시됩니다.
+          </ThemedText>
+        </Card>
+      ) : null}
 
       {/* ── 핵심 요약 ── */}
       <View style={styles.statRow}>
@@ -214,6 +229,8 @@ export default function AdminDashboardScreen() {
         )}
       </View>
 
+      {isAdmin ? (
+        <>
       {/* ── 교구별 성도 통계 ── */}
       <View>
         <SectionHeader title="교구별 성도 통계" />
@@ -289,8 +306,11 @@ export default function AdminDashboardScreen() {
       </View>
 
       <ThemedText type="caption" themeColor="textMuted" style={styles.note}>
+        방패 아이콘을 누르면 그 성도를 ‘교구 교역자’로 지정/해제합니다. 교역자는 본인 교구의 현황만 볼 수 있어요.{'\n'}
         성도 계정을 삭제하면 되돌릴 수 없습니다. 삭제 전에 한 번 더 확인해 주세요.
       </ThemedText>
+        </>
+      ) : null}
 
       {/* 본당 디스플레이 링크 공유 */}
       <Modal visible={shareOpen} transparent animationType="fade" onRequestClose={() => setShareOpen(false)}>
@@ -754,6 +774,7 @@ const styles = StyleSheet.create({
   center: { alignItems: 'center', textAlign: 'center' },
   note: { textAlign: 'center', marginTop: Spacing.one },
 
+  scopeBanner: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   statRow: { flexDirection: 'row', gap: Spacing.three },
   statTile: { flex: 1, alignItems: 'center', gap: Spacing.one },
   statValue: { fontSize: 22, lineHeight: 28, fontWeight: '800', letterSpacing: -0.4 },

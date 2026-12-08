@@ -17,6 +17,8 @@ export interface AppUser {
   parish?: string;
   /** 소속 (선택) — 예: OO목장, OO부서 */
   affiliation?: string;
+  /** 교구 교역자 여부 — true 면 본인 교구의 현황을 (관리자 대시보드에서) 열람할 수 있습니다. */
+  parishAdmin?: boolean;
 }
 
 /** 예배 안내 화면에서 묶어 보여 주는 분류 */
@@ -294,6 +296,8 @@ export interface AppMember {
   birthDate?: string;
   /** 가입일 (ISO) */
   createdAt: string;
+  /** 교구 교역자 여부 — 본인 교구 현황 열람 권한. */
+  parishAdmin?: boolean;
 }
 
 /** 관리자 대시보드용 성도별 기도시간 집계 (초 단위) */
@@ -458,6 +462,8 @@ export interface ChurchRepository {
   listMembers(): Promise<AppMember[]>;
   /** 가입자(계정)를 삭제합니다 (관리자 전용, 서버에서 권한 확인). */
   deleteMember(userId: string): Promise<void>;
+  /** 성도를 교구 교역자로 지정/해제합니다 (관리자 전용, 서버에서 권한 확인). */
+  setParishAdmin(userId: string, on: boolean): Promise<void>;
   /** 앱에 등록된 성도를 이름으로 검색합니다(초대용, 관리자·리더만). */
   searchUsers(query: string): Promise<DirectoryUser[]>;
   /** 소통방 멤버 목록(이름·역할·알림) */

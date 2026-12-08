@@ -31,7 +31,7 @@ type CareItem = { userId: string; name: string; parish: string; position?: strin
  */
 export default function CareListScreen() {
   const theme = useTheme();
-  const { isAdmin } = useAuth();
+  const { isAdmin, isParishAdmin } = useAuth();
   const [days, setDays] = useState<(typeof PERIODS)[number]>(7);
   const [parish, setParish] = useState<string>(ALL);
 
@@ -89,7 +89,7 @@ export default function CareListScreen() {
 
   const visibleCount = parish === ALL ? careAll.length : careAll.filter((x) => x.parish === parish).length;
 
-  if (!isAdmin) {
+  if (!isAdmin && !isParishAdmin) {
     return (
       <Screen>
         <Stack.Screen options={{ title: '돌봄 명단' }} />

@@ -15,10 +15,27 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
   const theme = useTheme();
   const [confirm, setConfirm] = useState(false);
   const [busy, setBusy] = useState(false);
+  const [pBusy, setPBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
 
   // 교구 · 직분 · 가입일 을 한 줄로 (빈 값은 건너뜀)
   const meta = [member.parish, member.position].filter(Boolean).join(' · ');
+
+  // 교구 교역자는 '본인 교구'만 열람하므로, 교구가 지정된 성도만 지정할 수 있습니다.
+  const canBeParishAdmin = !!member.parish && member.parish.trim() !== '' && member.parish !== '미정';
+
+  const toggleParishAdmin = async () => {
+    setPBusy(true);
+    setError(undefined);
+    try {
+      await repository.setParishAdmin(member.id, !member.parishAdmin);
+      onDeleted(); // 목록 새로고침 (상태 반영)
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '변경하지 못했습니다.');
+    } finally {
+      setPBusy(false);
+    }
+  };
 
   const remove = async () => {
     setBusy(true);
@@ -42,12 +59,18 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
             {member.name}
           </ThemedText>
           {member.role === 'admin' ? <Badge label="관리자" tone="accent" /> : null}
+          {member.parishAdmin ? <Badge label="교역자" tone="success" /> : null}
           {isMe ? <Badge label="나" tone="textSecondary" /> : null}
         </View>
         <ThemedText type="caption" themeColor="textMuted">
           {meta ? `${meta} · ` : ''}
           {formatDate(member.createdAt)} 가입
         </ThemedText>
+        {error && !confirm ? (
+          <ThemedText type="caption" themeColor="danger">
+            {error}
+          </ThemedText>
+        ) : null}
       </View>
 
       {isMe ? (
@@ -55,9 +78,26 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
           본인
         </ThemedText>
       ) : (
-        <Pressable onPress={() => setConfirm(true)} hitSlop={8} style={styles.delBtn}>
-          <Ionicons name="trash-outline" size={18} color={theme.danger} />
-        </Pressable>
+        <View style={styles.actions}>
+          {canBeParishAdmin ? (
+            <Pressable
+              onPress={() => void toggleParishAdmin()}
+              hitSlop={8}
+              disabled={pBusy}
+              accessibilityRole="button"
+              accessibilityLabel={member.parishAdmin ? '교구 교역자 해제' : '교구 교역자 지정'}
+              style={styles.delBtn}>
+              <Ionicons
+                name={member.parishAdmin ? 'shield-checkmark' : 'shield-checkmark-outline'}
+                size={18}
+                color={member.parishAdmin ? theme.success : theme.textMuted}
+              />
+            </Pressable>
+          ) : null}
+          <Pressable onPress={() => setConfirm(true)} hitSlop={8} style={styles.delBtn}>
+            <Ionicons name="trash-outline" size={18} color={theme.danger} />
+          </Pressable>
+        </View>
       )}
 
       <Modal visible={confirm} transparent animationType="fade" onRequestClose={() => setConfirm(false)}>
@@ -100,6 +140,7 @@ const styles = StyleSheet.create({
   memberInfo: { flex: 1, gap: 2 },
   memberNameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
   selfHint: { paddingHorizontal: Spacing.two },
+  actions: { flexDirection: 'row', alignItems: 'center' },
   delBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   divider: { height: StyleSheet.hairlineWidth },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center', padding: Spacing.five },

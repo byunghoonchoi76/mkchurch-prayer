@@ -19,7 +19,7 @@ import { goalLabel } from '@/lib/prayer-stats';
 
 export default function SettingsScreen() {
   const router = useRouter();
-  const { user, isAdmin, signOut } = useAuth();
+  const { user, isAdmin, isParishAdmin, signOut } = useAuth();
   const profile = useAsyncData(() => repository.getChurchProfile());
 
   return (
@@ -79,6 +79,14 @@ export default function SettingsScreen() {
             variant="secondary"
             onPress={() => router.push('/prayer/communal')}
           />
+        </Card>
+      ) : isParishAdmin ? (
+        <Card>
+          <ThemedText type="heading">교구 현황</ThemedText>
+          <ThemedText type="small" themeColor="textSecondary">
+            담당 교구 성도의 기도 참여·돌봄 현황을 볼 수 있습니다.
+          </ThemedText>
+          <Button label="교구 대시보드" icon="grid-outline" onPress={() => router.push('/admin')} />
         </Card>
       ) : null}
 

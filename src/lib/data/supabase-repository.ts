@@ -828,7 +828,7 @@ export const supabaseRepository: ChurchRepository = {
     const sb = requireSupabase();
     const res = await sb
       .from('profiles')
-      .select('id, name, role, parish, position, birth_date, created_at')
+      .select('id, name, role, parish, position, birth_date, created_at, parish_admin')
       .order('created_at', { ascending: false });
     if (res.error) throw new Error(res.error.message);
     return (
@@ -840,6 +840,7 @@ export const supabaseRepository: ChurchRepository = {
         position: string | null;
         birth_date: string | null;
         created_at: string;
+        parish_admin: boolean | null;
       }[]
     ).map((r) => ({
       id: r.id,
@@ -849,6 +850,7 @@ export const supabaseRepository: ChurchRepository = {
       position: r.position ?? undefined,
       birthDate: r.birth_date ?? undefined,
       createdAt: r.created_at,
+      parishAdmin: r.parish_admin === true,
     }));
   },
 
@@ -858,6 +860,12 @@ export const supabaseRepository: ChurchRepository = {
     if (error) throw new Error(error.message);
     const res = data as { ok?: boolean; error?: string };
     if (!res?.ok) throw new Error(res?.error ?? '삭제하지 못했습니다.');
+  },
+
+  async setParishAdmin(userId: string, on: boolean) {
+    const sb = requireSupabase();
+    const { error } = await sb.rpc('set_parish_admin', { p_user: userId, p_on: on });
+    if (error) throw new Error(error.message);
   },
 
   async searchUsers(query) {

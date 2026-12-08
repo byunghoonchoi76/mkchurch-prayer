@@ -21,6 +21,8 @@ interface AuthContextValue {
   user: AppUser | null;
   loading: boolean;
   isAdmin: boolean;
+  /** 교구 교역자(본인 교구만 열람) 여부. 교구가 지정돼 있어야 유효합니다. */
+  isParishAdmin: boolean;
   /** 이번 실행에서 '손님으로 둘러보기'를 선택했는지 (저장하지 않아 앱을 다시 열면 초기화됩니다). */
   guestAck: boolean;
   /** 손님으로 둘러보기를 선택합니다(이번 세션에만 유지). */
@@ -57,7 +59,7 @@ async function loadSupabaseUser(): Promise<AppUser | null> {
   // 확장 컬럼 조회가 실패하면 기본 컬럼만 다시 읽습니다.
   const ext = await supabase
     .from('profiles')
-    .select('name, role, birth_date, birth_calendar, position, parish, affiliation')
+    .select('name, role, birth_date, birth_calendar, position, parish, affiliation, parish_admin')
     .eq('id', authUser.id)
     .maybeSingle();
   let profile = ext.data as Record<string, string | null> | null;
@@ -76,6 +78,7 @@ async function loadSupabaseUser(): Promise<AppUser | null> {
     position: profile?.position ?? undefined,
     parish: profile?.parish ?? undefined,
     affiliation: profile?.affiliation ?? undefined,
+    parishAdmin: Boolean((profile as Record<string, unknown> | null)?.parish_admin),
   };
 }
 
@@ -225,7 +228,20 @@ export function AuthProvider({ children }: { children: ReactNode }) {
   }, []);
 
   const value = useMemo<AuthContextValue>(
-    () => ({ user, loading, isAdmin: user?.role === 'admin', guestAck, chooseGuest, signIn, signUp, updateProfile, signOut, deleteAccount }),
+    () => ({
+      user,
+      loading,
+      isAdmin: user?.role === 'admin',
+      isParishAdmin:
+        !!user && user.parishAdmin === true && !!user.parish && user.parish.trim() !== '' && user.parish !== '미정',
+      guestAck,
+      chooseGuest,
+      signIn,
+      signUp,
+      updateProfile,
+      signOut,
+      deleteAccount,
+    }),
     [user, loading, guestAck, chooseGuest, signIn, signUp, updateProfile, signOut, deleteAccount],
   );
 
