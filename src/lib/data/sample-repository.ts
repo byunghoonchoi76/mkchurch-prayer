@@ -736,6 +736,13 @@ export const sampleRepository: ChurchRepository = {
     sampleMembers = sampleMembers.map((m) => (m.id === userId ? { ...m, parishAdmin: on } : m));
   },
 
+  async setMemberParish(userId: string, parish: string) {
+    await ready();
+    await delay();
+    const p = parish.trim();
+    sampleMembers = sampleMembers.map((m) => (m.id === userId ? { ...m, parish: p || undefined } : m));
+  },
+
   async searchUsers(query: string) {
     await ready();
     await delay(120);

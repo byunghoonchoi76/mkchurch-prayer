@@ -464,6 +464,8 @@ export interface ChurchRepository {
   deleteMember(userId: string): Promise<void>;
   /** 성도를 교구 교역자로 지정/해제합니다 (관리자 전용, 서버에서 권한 확인). */
   setParishAdmin(userId: string, on: boolean): Promise<void>;
+  /** 성도의 교구를 지정합니다 (관리자 전용, 서버에서 권한 확인). 빈 값이면 미지정. */
+  setMemberParish(userId: string, parish: string): Promise<void>;
   /** 앱에 등록된 성도를 이름으로 검색합니다(초대용, 관리자·리더만). */
   searchUsers(query: string): Promise<DirectoryUser[]>;
   /** 소통방 멤버 목록(이름·역할·알림) */

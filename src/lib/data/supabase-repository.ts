@@ -868,6 +868,12 @@ export const supabaseRepository: ChurchRepository = {
     if (error) throw new Error(error.message);
   },
 
+  async setMemberParish(userId: string, parish: string) {
+    const sb = requireSupabase();
+    const { error } = await sb.rpc('set_member_parish', { p_user: userId, p_parish: parish });
+    if (error) throw new Error(error.message);
+  },
+
   async searchUsers(query) {
     const sb = requireSupabase();
     const q = query.trim();

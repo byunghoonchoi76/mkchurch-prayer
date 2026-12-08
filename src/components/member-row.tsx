@@ -4,6 +4,7 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Badge, Button } from '@/components/ui';
+import { PARISH_OPTIONS } from '@/constants/church-roles';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { repository } from '@/lib/data';
@@ -32,6 +33,21 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
       onDeleted(); // 목록 새로고침 (상태 반영)
     } catch (e) {
       setError(e instanceof Error ? e.message : '변경하지 못했습니다.');
+    } finally {
+      setPBusy(false);
+    }
+  };
+
+  const [parishOpen, setParishOpen] = useState(false);
+  const chooseParish = async (value: string) => {
+    setPBusy(true);
+    setError(undefined);
+    try {
+      await repository.setMemberParish(member.id, value);
+      setParishOpen(false);
+      onDeleted();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '교구를 바꾸지 못했습니다.');
     } finally {
       setPBusy(false);
     }
@@ -79,6 +95,15 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
         </ThemedText>
       ) : (
         <View style={styles.actions}>
+          <Pressable
+            onPress={() => setParishOpen(true)}
+            hitSlop={8}
+            disabled={pBusy}
+            accessibilityRole="button"
+            accessibilityLabel="교구 지정"
+            style={styles.delBtn}>
+            <Ionicons name="location-outline" size={18} color={theme.textMuted} />
+          </Pressable>
           {canBeParishAdmin ? (
             <Pressable
               onPress={() => void toggleParishAdmin()}
@@ -121,6 +146,43 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
           </Pressable>
         </Pressable>
       </Modal>
+
+      <Modal visible={parishOpen} transparent animationType="fade" onRequestClose={() => setParishOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => (pBusy ? null : setParishOpen(false))}>
+          <Pressable style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.border }]} onPress={() => {}}>
+            <ThemedText type="smallBold" style={styles.center}>
+              {member.name} 님의 교구
+            </ThemedText>
+            <ThemedText type="caption" themeColor="textMuted" style={[styles.center, styles.mt4]}>
+              교구를 선택하면 바로 반영됩니다. (교역자로 지정하려면 교구가 필요해요)
+            </ThemedText>
+            {error ? (
+              <ThemedText type="caption" themeColor="danger" style={[styles.center, styles.mt4]}>
+                {error}
+              </ThemedText>
+            ) : null}
+            <View style={styles.parishChips}>
+              {PARISH_OPTIONS.map((p) => {
+                const on = (member.parish ?? '') === p;
+                return (
+                  <Pressable
+                    key={p}
+                    onPress={() => void chooseParish(p)}
+                    disabled={pBusy}
+                    style={[styles.pChip, { backgroundColor: on ? theme.primary : theme.backgroundElement, borderColor: on ? theme.primary : theme.border }]}>
+                    <ThemedText type="smallBold" style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
+                      {p}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={styles.btnRow}>
+              <Button label="닫기" variant="ghost" style={styles.flex} onPress={() => setParishOpen(false)} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -146,4 +208,11 @@ const styles = StyleSheet.create({
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center', padding: Spacing.five },
   sheet: { width: '86%', maxWidth: 340, borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.four },
   btnRow: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.four },
+  parishChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center', marginTop: Spacing.three },
+  pChip: {
+    paddingVertical: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    borderRadius: Radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
 });
