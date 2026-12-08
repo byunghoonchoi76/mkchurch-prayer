@@ -176,6 +176,14 @@ export default function AdminDashboardScreen() {
         ) : (
           <CareSection items={care} members={data?.members ?? []} />
         )}
+        {data ? (
+          <Button
+            label="교구별 전체 명단 보기"
+            icon="people-outline"
+            variant="secondary"
+            onPress={() => router.push('/admin/care')}
+          />
+        ) : null}
       </View>
 
       {/* ── 활발한 성도 TOP ── */}
