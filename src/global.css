@@ -7,3 +7,31 @@
   --font-rounded: 'SF Pro Rounded', 'Hiragino Maru Gothic ProN', Meiryo, 'MS PGothic', sans-serif;
   --font-serif: Georgia, 'Times New Roman', serif;
 }
+
+/*
+ * 브라우저/웹뷰 자동완성(autofill) 입력칸 흰 배경 제거.
+ * 크롬·삼성인터넷은 자동완성된 이메일·비밀번호 칸을 흰색/노란색으로 덮어쓰는데,
+ * box-shadow inset 으로 앱 테마 색(backgroundElement)을 채워 다크/라이트 모두 자연스럽게.
+ */
+input:-webkit-autofill,
+input:-webkit-autofill:hover,
+input:-webkit-autofill:focus,
+input:-webkit-autofill:active {
+  -webkit-text-fill-color: #231f1a;
+  caret-color: #231f1a;
+  -webkit-box-shadow: 0 0 0 1000px #ffffff inset;
+  box-shadow: 0 0 0 1000px #ffffff inset;
+  transition: background-color 9999s ease-in-out 0s;
+}
+
+@media (prefers-color-scheme: dark) {
+  input:-webkit-autofill,
+  input:-webkit-autofill:hover,
+  input:-webkit-autofill:focus,
+  input:-webkit-autofill:active {
+    -webkit-text-fill-color: #f3ecdf;
+    caret-color: #f3ecdf;
+    -webkit-box-shadow: 0 0 0 1000px #221e17 inset;
+    box-shadow: 0 0 0 1000px #221e17 inset;
+  }
+}
