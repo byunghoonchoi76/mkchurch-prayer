@@ -104,16 +104,14 @@ export default function CareListScreen() {
 
       <Card>
         <ThemedText type="caption" themeColor="textMuted" style={styles.label}>
-          기준 기간 — 최근 이 기간 동안 기도 기록이 없는 성도
+          기간 — 이 기간 동안 기도 기록이 없는 성도
         </ThemedText>
-        <View style={styles.chipRow}>
+        {/* 기간: 세그먼트 컨트롤 */}
+        <View style={[styles.segment, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
           {PERIODS.map((d) => {
             const on = days === d;
             return (
-              <Pressable
-                key={d}
-                onPress={() => setDays(d)}
-                style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundElement, borderColor: on ? theme.primary : theme.border }]}>
+              <Pressable key={d} onPress={() => setDays(d)} style={[styles.segmentBtn, on && { backgroundColor: theme.primary }]}>
                 <ThemedText type="smallBold" style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
                   최근 {d}일
                 </ThemedText>
@@ -125,21 +123,22 @@ export default function CareListScreen() {
         <ThemedText type="caption" themeColor="textMuted" style={[styles.label, styles.labelGap]}>
           교구
         </ThemedText>
-        <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.chipRowScroll}>
-          {[ALL, ...presentParishes].map((p) => {
-            const on = parish === p;
-            return (
-              <Pressable
-                key={p}
-                onPress={() => setParish(p)}
-                style={[styles.chip, { backgroundColor: on ? theme.primary : theme.backgroundElement, borderColor: on ? theme.primary : theme.border }]}>
-                <ThemedText type="smallBold" style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
-                  {p}
-                </ThemedText>
-              </Pressable>
-            );
-          })}
-        </ScrollView>
+        {/* 교구: 스크롤 탭 */}
+        <View style={[styles.tabTrack, { borderColor: theme.border }]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
+            {[ALL, ...presentParishes].map((p) => {
+              const on = parish === p;
+              return (
+                <Pressable key={p} onPress={() => setParish(p)} style={styles.tab}>
+                  <ThemedText type="smallBold" style={{ color: on ? theme.primary : theme.textMuted }}>
+                    {p}
+                  </ThemedText>
+                  <View style={[styles.tabUnderline, { backgroundColor: on ? theme.primary : 'transparent' }]} />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
       </Card>
 
       <View style={styles.summaryRow}>
@@ -204,14 +203,20 @@ export default function CareListScreen() {
 const styles = StyleSheet.create({
   label: { marginBottom: Spacing.two },
   labelGap: { marginTop: Spacing.three },
-  chipRow: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two },
-  chipRowScroll: { flexDirection: 'row', gap: Spacing.two, paddingRight: Spacing.two },
-  chip: {
-    paddingVertical: Spacing.two,
-    paddingHorizontal: Spacing.three,
+  // 세그먼트 컨트롤(기간)
+  segment: {
+    flexDirection: 'row',
+    padding: 4,
+    gap: 4,
     borderRadius: Radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  segmentBtn: { flex: 1, alignItems: 'center', paddingVertical: Spacing.two, borderRadius: Radius.pill },
+  // 스크롤 탭(교구)
+  tabTrack: { borderBottomWidth: StyleSheet.hairlineWidth },
+  tabRow: { flexDirection: 'row' },
+  tab: { alignItems: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.one },
+  tabUnderline: { height: 2.5, borderRadius: 2, alignSelf: 'stretch' },
   summaryRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.four, marginBottom: Spacing.one },
   group: { marginTop: Spacing.three },
   groupHead: {
