@@ -18,6 +18,7 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
   const [busy, setBusy] = useState(false);
   const [pBusy, setPBusy] = useState(false);
   const [error, setError] = useState<string | undefined>();
+  const [menuOpen, setMenuOpen] = useState(false);
 
   // 교구 · 직분 · 가입일 을 한 줄로 (빈 값은 건너뜀)
   const meta = [member.parish, member.position].filter(Boolean).join(' · ');
@@ -94,36 +95,94 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
           본인
         </ThemedText>
       ) : (
-        <View style={styles.actions}>
+        <Pressable
+          onPress={() => setMenuOpen(true)}
+          hitSlop={8}
+          accessibilityRole="button"
+          accessibilityLabel={`${member.name} 관리`}
+          style={styles.delBtn}>
+          <Ionicons name="ellipsis-horizontal" size={20} color={theme.textMuted} />
+        </Pressable>
+      )}
+
+      <Modal visible={menuOpen} transparent animationType="slide" onRequestClose={() => setMenuOpen(false)}>
+        <Pressable style={styles.sheetBackdrop} onPress={() => setMenuOpen(false)}>
           <Pressable
-            onPress={() => setParishOpen(true)}
-            hitSlop={8}
-            disabled={pBusy}
-            accessibilityRole="button"
-            accessibilityLabel="교구 지정"
-            style={styles.delBtn}>
-            <Ionicons name="location-outline" size={18} color={theme.textMuted} />
-          </Pressable>
-          {canBeParishAdmin ? (
+            style={[styles.actionSheet, { backgroundColor: theme.card, borderColor: theme.border }]}
+            onPress={() => {}}>
+            <View style={[styles.sheetHandle, { backgroundColor: theme.border }]} />
+            <ThemedText type="smallBold" style={[styles.center, styles.mb4]}>
+              {member.name} 관리
+            </ThemedText>
+
             <Pressable
-              onPress={() => void toggleParishAdmin()}
-              hitSlop={8}
-              disabled={pBusy}
-              accessibilityRole="button"
-              accessibilityLabel={member.parishAdmin ? '교구 교역자 해제' : '교구 교역자 지정'}
-              style={styles.delBtn}>
+              style={({ pressed }) => [styles.actionItem, pressed && { backgroundColor: theme.backgroundElement }]}
+              onPress={() => {
+                setMenuOpen(false);
+                setParishOpen(true);
+              }}>
+              <Ionicons name="location-outline" size={22} color={theme.textSecondary} style={styles.actionIcon} />
+              <View style={styles.flex}>
+                <ThemedText type="small">교구 지정</ThemedText>
+                <ThemedText type="caption" themeColor="textMuted">
+                  현재: {member.parish && member.parish.trim() !== '' ? member.parish : '미지정'}
+                </ThemedText>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+            </Pressable>
+
+            <Pressable
+              disabled={!canBeParishAdmin}
+              style={({ pressed }) => [
+                styles.actionItem,
+                pressed && canBeParishAdmin && { backgroundColor: theme.backgroundElement },
+                !canBeParishAdmin && styles.actionDisabled,
+              ]}
+              onPress={() => {
+                setMenuOpen(false);
+                void toggleParishAdmin();
+              }}>
               <Ionicons
                 name={member.parishAdmin ? 'shield-checkmark' : 'shield-checkmark-outline'}
-                size={18}
-                color={member.parishAdmin ? theme.success : theme.textMuted}
+                size={22}
+                color={member.parishAdmin ? theme.success : theme.textSecondary}
+                style={styles.actionIcon}
               />
+              <View style={styles.flex}>
+                <ThemedText type="small">{member.parishAdmin ? '교구 교역자 해제' : '교구 교역자 지정'}</ThemedText>
+                <ThemedText type="caption" themeColor="textMuted">
+                  {canBeParishAdmin
+                    ? member.parishAdmin
+                      ? '이 성도의 교역자 권한을 해제합니다'
+                      : '본인 교구 현황을 볼 수 있게 합니다'
+                    : '교구를 먼저 지정하세요'}
+                </ThemedText>
+              </View>
             </Pressable>
-          ) : null}
-          <Pressable onPress={() => setConfirm(true)} hitSlop={8} style={styles.delBtn}>
-            <Ionicons name="trash-outline" size={18} color={theme.danger} />
+
+            <Pressable
+              style={({ pressed }) => [styles.actionItem, pressed && { backgroundColor: theme.backgroundElement }]}
+              onPress={() => {
+                setMenuOpen(false);
+                setConfirm(true);
+              }}>
+              <Ionicons name="trash-outline" size={22} color={theme.danger} style={styles.actionIcon} />
+              <View style={styles.flex}>
+                <ThemedText type="small" style={{ color: theme.danger }}>
+                  성도 삭제
+                </ThemedText>
+                <ThemedText type="caption" themeColor="textMuted">
+                  계정이 삭제됩니다. 되돌릴 수 없습니다
+                </ThemedText>
+              </View>
+            </Pressable>
+
+            <View style={styles.btnRow}>
+              <Button label="닫기" variant="ghost" style={styles.flex} onPress={() => setMenuOpen(false)} />
+            </View>
           </Pressable>
-        </View>
-      )}
+        </Pressable>
+      </Modal>
 
       <Modal visible={confirm} transparent animationType="fade" onRequestClose={() => setConfirm(false)}>
         <Pressable style={styles.backdrop} onPress={() => (busy ? null : setConfirm(false))}>
@@ -198,15 +257,38 @@ const styles = StyleSheet.create({
   flexShrink: { flexShrink: 1 },
   center: { alignItems: 'center', textAlign: 'center' },
   mt4: { marginTop: 4 },
+  mb4: { marginBottom: Spacing.three },
   memberRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
   memberInfo: { flex: 1, gap: 2 },
   memberNameRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flexWrap: 'wrap' },
   selfHint: { paddingHorizontal: Spacing.two },
-  actions: { flexDirection: 'row', alignItems: 'center' },
   delBtn: { width: 36, height: 36, alignItems: 'center', justifyContent: 'center' },
   divider: { height: StyleSheet.hairlineWidth },
   backdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', alignItems: 'center', justifyContent: 'center', padding: Spacing.five },
   sheet: { width: '86%', maxWidth: 340, borderRadius: Radius.large, borderWidth: StyleSheet.hairlineWidth, padding: Spacing.four },
+  sheetBackdrop: { flex: 1, backgroundColor: 'rgba(0,0,0,0.4)', justifyContent: 'flex-end' },
+  actionSheet: {
+    width: '100%',
+    borderTopLeftRadius: Radius.large,
+    borderTopRightRadius: Radius.large,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderLeftWidth: StyleSheet.hairlineWidth,
+    borderRightWidth: StyleSheet.hairlineWidth,
+    paddingHorizontal: Spacing.four,
+    paddingTop: Spacing.two,
+    paddingBottom: Spacing.five,
+  },
+  sheetHandle: { width: 40, height: 4, borderRadius: 2, alignSelf: 'center', marginBottom: Spacing.three },
+  actionItem: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.three,
+    paddingVertical: Spacing.three,
+    paddingHorizontal: Spacing.two,
+    borderRadius: Radius.medium,
+  },
+  actionIcon: { width: 24, textAlign: 'center' },
+  actionDisabled: { opacity: 0.45 },
   btnRow: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.four },
   parishChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center', marginTop: Spacing.three },
   pChip: {
