@@ -306,8 +306,7 @@ export default function AdminDashboardScreen() {
       </View>
 
       <ThemedText type="caption" themeColor="textMuted" style={styles.note}>
-        위치 아이콘으로 성도의 교구를 지정할 수 있어요. 방패 아이콘을 누르면 그 성도를 ‘교구 교역자’로 지정/해제합니다(교구가 정해진 성도만). 교역자는 본인 교구의 현황만 볼 수 있어요.{'\n'}
-        성도 계정을 삭제하면 되돌릴 수 없습니다. 삭제 전에 한 번 더 확인해 주세요.
+        각 성도 오른쪽 ⋯ 버튼을 누르면 교구 지정·교구 교역자 지정·삭제를 할 수 있어요. 교역자는 교구가 정해진 성도만 지정할 수 있고, 본인 교구의 현황만 볼 수 있어요. 삭제한 계정은 되돌릴 수 없습니다.
       </ThemedText>
         </>
       ) : null}
@@ -772,7 +771,7 @@ function DistributionStats({
 const styles = StyleSheet.create({
   flex: { flex: 1 },
   center: { alignItems: 'center', textAlign: 'center' },
-  note: { textAlign: 'center', marginTop: Spacing.one },
+  note: { textAlign: 'left', lineHeight: 18, marginTop: Spacing.two },
 
   scopeBanner: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   statRow: { flexDirection: 'row', gap: Spacing.three },
