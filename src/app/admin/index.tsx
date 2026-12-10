@@ -443,7 +443,7 @@ type GoalAchieve = (typeof GOAL_ACHIEVE)[number]['key'];
 function PrayerGoalSearch({ members, stats }: { members: AppMember[]; stats: AdminMemberPrayerStat[] }) {
   const theme = useTheme();
   const [goalText, setGoalText] = useState('500');
-  const [achieve, setAchieve] = useState<GoalAchieve>('all');
+  const [achieve, setAchieve] = useState<GoalAchieve>('met');
   const [nameQ, setNameQ] = useState('');
   const [parish, setParish] = useState('전체');
 
