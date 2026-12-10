@@ -204,6 +204,9 @@ function MyPrayerCard({
         상태
       </ThemedText>
       <StatusPicker value={item.status} onChange={onStatus} />
+      <ThemedText type="caption" themeColor="textMuted" style={styles.statusHint}>
+        응답됨: 기도가 이루어진 감사 기록 · 종료: 더 이상 올리지 않고 보관
+      </ThemedText>
 
       {/* 공개 여부 */}
       {item.shared ? (
@@ -244,5 +247,6 @@ const styles = StyleSheet.create({
   headRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sharedRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
   sectionLabel: { marginTop: Spacing.one },
+  statusHint: { marginTop: Spacing.one, lineHeight: 17 },
   closedText: { textDecorationLine: 'line-through', opacity: 0.55 },
 });
