@@ -15,7 +15,7 @@ export interface AppUser {
   position?: string;
   /** 교구 (선택) — 예: 1교구, 청년, 미정 */
   parish?: string;
-  /** 소속 (선택) — 예: OO목장, OO부서 */
+  /** 소속 (선택) — 예: OO구역, OO팀 */
   affiliation?: string;
   /** 교구 교역자 여부 — true 면 본인 교구의 현황을 (관리자 대시보드에서) 열람할 수 있습니다. */
   parishAdmin?: boolean;

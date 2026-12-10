@@ -112,7 +112,7 @@ export default function ProfileScreen() {
 
         <SelectField label="교구 (선택)" value={parish} options={PARISH_OPTIONS} onChange={setParish} placeholder="교구를 선택하세요" />
         <SelectField label="직분 (선택)" value={position} options={POSITION_OPTIONS} onChange={setPosition} placeholder="직분을 선택하세요" />
-        <Field label="소속 (선택)" value={affiliation} onChangeText={setAffiliation} placeholder="예) OO목장 · OO부서" />
+        <Field label="소속 (선택)" value={affiliation} onChangeText={setAffiliation} placeholder="예) OO구역 · OO팀" />
 
         {error ? (
           <ThemedText type="small" themeColor="danger">
