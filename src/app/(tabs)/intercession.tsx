@@ -1,4 +1,4 @@
-import { Ionicons } from '@expo/vector-icons';
+import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
 import { useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
@@ -68,7 +68,7 @@ export default function PrayerTopicsScreen() {
           />
           <View style={{ height: 1, backgroundColor: theme.border, marginVertical: 4 }} />
           <ListRow
-            icon="hand-right-outline"
+            iconNode={<MaterialCommunityIcons name="charity" size={18} color={theme.primary} />}
             title="중보기도제목"
             subtitle="서로를 위해 드리는 기도"
             right={<CountRight n={c?.intercession} />}

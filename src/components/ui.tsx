@@ -309,12 +309,15 @@ export function Toggle({
 
 export function ListRow({
   icon,
+  iconNode,
   title,
   subtitle,
   onPress,
   right,
 }: {
   icon?: IconName;
+  /** Ionicons 외 다른 아이콘 세트를 쓸 때. 지정되면 아이콘 원 안에 이 노드를 그립니다. */
+  iconNode?: ReactNode;
   title: string;
   subtitle?: string;
   onPress?: () => void;
@@ -326,7 +329,9 @@ export function ListRow({
       onPress={onPress}
       disabled={!onPress}
       style={({ pressed }) => [styles.listRow, pressed && onPress ? styles.pressed : null]}>
-      {icon ? (
+      {iconNode ? (
+        <View style={[styles.listIcon, { backgroundColor: theme.backgroundSelected }]}>{iconNode}</View>
+      ) : icon ? (
         <View style={[styles.listIcon, { backgroundColor: theme.backgroundSelected }]}>
           <Ionicons name={icon} size={18} color={theme.primary} />
         </View>
