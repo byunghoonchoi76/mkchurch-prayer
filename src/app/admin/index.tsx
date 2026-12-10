@@ -1,12 +1,12 @@
 import { Ionicons } from '@expo/vector-icons';
 import { Stack, useRouter } from 'expo-router';
-import { useState } from 'react';
-import { Modal, Platform, Pressable, StyleSheet, TextInput, View } from 'react-native';
+import { useMemo, useState } from 'react';
+import { Modal, Platform, Pressable, ScrollView, StyleSheet, TextInput, View } from 'react-native';
 
 import { MemberListDivider, MemberRow } from '@/components/member-row';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
-import { Button, Card, EmptyState, ErrorState, ListRow, LoadingState, SectionHeader } from '@/components/ui';
+import { Badge, Button, Card, EmptyState, ErrorState, ListRow, LoadingState, SectionHeader } from '@/components/ui';
 import { PARISH_OPTIONS } from '@/constants/church-roles';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
@@ -123,8 +123,6 @@ export default function AdminDashboardScreen() {
   const allTotal = stats.reduce((a, s) => a + s.totalSec, 0);
   const rate = data && data.memberCount > 0 ? Math.round((todayCount / data.memberCount) * 100) : 0;
 
-  const top = [...stats].filter((s) => s.totalSec > 0).sort((a, b) => b.totalSec - a.totalSec).slice(0, 5);
-
   const rankDays = (last: string | null) => (last ? Math.round((Date.parse(today) - Date.parse(last)) / 86400000) : 99999);
   const care = stats
     .map((s) => ({ s, days: s.lastPrayed ? Math.round((Date.parse(today) - Date.parse(s.lastPrayed)) / 86400000) : null }))
@@ -201,17 +199,17 @@ export default function AdminDashboardScreen() {
         ) : null}
       </View>
 
-      {/* ── 활발한 성도 TOP ── */}
+      {/* ── 기도시간 달성 검색 ── */}
       <View>
-        <SectionHeader title="기도 시간 TOP 5" />
+        <SectionHeader title="기도시간 달성 검색" />
         {summary.loading && !data ? (
           <LoadingState />
-        ) : top.length === 0 ? (
+        ) : !data || stats.length === 0 ? (
           <Card>
-            <EmptyState icon="trophy-outline" message="아직 기도 기록이 없습니다." />
+            <EmptyState icon="search-outline" message="아직 기도 기록이 없습니다." />
           </Card>
         ) : (
-          <TopList items={top} />
+          <PrayerGoalSearch members={data.members} stats={stats} />
         )}
       </View>
 
@@ -429,28 +427,179 @@ function CareSection({ items, members }: { items: { s: AdminMemberPrayerStat; da
   );
 }
 
-/** 활발한 성도 TOP — 누적 기도시간 순 막대. */
-function TopList({ items }: { items: AdminMemberPrayerStat[] }) {
+// 기도시간 달성 검색 — 기준 기간·목표 선택지
+const GOAL_BASES = [
+  { key: 'today', label: '오늘' },
+  { key: 'week', label: '최근 7일' },
+  { key: 'total', label: '누적' },
+] as const;
+type GoalBasis = (typeof GOAL_BASES)[number]['key'];
+const GOAL_PRESETS = [30, 60, 120] as const;
+const GOAL_ACHIEVE = [
+  { key: 'all', label: '전체' },
+  { key: 'met', label: '달성' },
+  { key: 'unmet', label: '미달성' },
+] as const;
+type GoalAchieve = (typeof GOAL_ACHIEVE)[number]['key'];
+
+/**
+ * 기도시간 달성 검색 — 기간(오늘·최근 7일·누적)과 목표 시간을 정하고,
+ * 달성/미달성·이름·교구로 걸러 성도별 달성 여부를 확인합니다.
+ */
+function PrayerGoalSearch({ members, stats }: { members: AppMember[]; stats: AdminMemberPrayerStat[] }) {
   const theme = useTheme();
-  const max = Math.max(1, items[0]?.totalSec ?? 1);
+  const [basis, setBasis] = useState<GoalBasis>('week');
+  const [goalText, setGoalText] = useState('60');
+  const [achieve, setAchieve] = useState<GoalAchieve>('all');
+  const [nameQ, setNameQ] = useState('');
+  const [parish, setParish] = useState('전체');
+
+  const parishOf = useMemo(
+    () => new Map(members.map((m) => [m.id, m.parish && m.parish.trim() ? m.parish.trim() : '미지정'])),
+    [members],
+  );
+  // 실제 존재하는 교구(설정 순서) + 미지정
+  const presentParishes = useMemo(() => {
+    const set = new Set([...parishOf.values()]);
+    return [...PARISH_OPTIONS.filter((p) => p !== '미정' && set.has(p)), ...(set.has('미지정') ? ['미지정'] : [])];
+  }, [parishOf]);
+
+  const goalMin = Math.max(0, parseInt(goalText || '0', 10) || 0);
+  const goalSec = goalMin * 60;
+
+  const rows = useMemo(() => {
+    const q = nameQ.trim();
+    return stats
+      .map((s) => {
+        const sec = basis === 'today' ? s.todaySec : basis === 'week' ? s.weekSec : s.totalSec;
+        return { s, sec, met: sec >= goalSec, parish: parishOf.get(s.userId) ?? '미지정' };
+      })
+      .filter((r) => (achieve === 'all' ? true : achieve === 'met' ? r.met : !r.met))
+      .filter((r) => (parish === '전체' ? true : r.parish === parish))
+      .filter((r) => (q ? r.s.name.includes(q) : true))
+      .sort((a, b) => b.sec - a.sec);
+  }, [stats, basis, goalSec, achieve, parish, nameQ, parishOf]);
+
+  const metCount = rows.filter((r) => r.met).length;
+  const basisLabel = GOAL_BASES.find((b) => b.key === basis)?.label ?? '';
+
   return (
     <Card>
-      {items.map((s, i) => (
-        <View key={s.userId} style={[styles.topRow, i > 0 && styles.topRowGap]}>
-          <View style={[styles.rankBadge, { backgroundColor: i === 0 ? theme.primary : theme.backgroundSelected }]}>
-            <ThemedText type="caption" fixed style={{ color: i === 0 ? theme.onPrimary : theme.textMuted, fontWeight: '800' }}>
-              {i + 1}
-            </ThemedText>
-          </View>
-          <ThemedText type="small" style={styles.topName} numberOfLines={1}>
-            {s.name}
-          </ThemedText>
-          <View style={[styles.parishTrack, { backgroundColor: theme.backgroundSelected }]}>
-            <View style={[styles.parishFill, { width: `${Math.max(6, (s.totalSec / max) * 100)}%`, backgroundColor: theme.primary }]} />
-          </View>
-          <FitText type="caption" color="textMuted" base={12} maxWidth={84} style={styles.topTime} value={hmLabel(s.totalSec)} />
+      {/* 기간 세그먼트 */}
+      <View style={[styles.segment, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        {GOAL_BASES.map((b) => {
+          const on = basis === b.key;
+          return (
+            <Pressable key={b.key} onPress={() => setBasis(b.key)} style={[styles.segmentBtn, on && { backgroundColor: theme.primary }]}>
+              <ThemedText type="smallBold" style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
+                {b.label}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* 목표 시간 입력 + 빠른 선택 */}
+      <View style={styles.goalRow}>
+        <ThemedText type="caption" themeColor="textMuted">
+          목표
+        </ThemedText>
+        <TextInput
+          value={goalText}
+          onChangeText={(t) => setGoalText(t.replace(/[^0-9]/g, '').slice(0, 5))}
+          keyboardType="number-pad"
+          placeholder="60"
+          placeholderTextColor={theme.textMuted}
+          style={[styles.goalInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement }]}
+        />
+        <ThemedText type="caption" themeColor="textMuted">
+          분 이상
+        </ThemedText>
+        <View style={styles.presetRow}>
+          {GOAL_PRESETS.map((g) => {
+            const on = goalMin === g;
+            return (
+              <Pressable
+                key={g}
+                onPress={() => setGoalText(String(g))}
+                style={[styles.preset, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primary : 'transparent' }]}>
+                <ThemedText type="caption" fixed style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
+                  {g}분
+                </ThemedText>
+              </Pressable>
+            );
+          })}
         </View>
-      ))}
+      </View>
+
+      {/* 달성/미달성 세그먼트 */}
+      <View style={[styles.segment, styles.goalGap, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+        {GOAL_ACHIEVE.map((a) => {
+          const on = achieve === a.key;
+          const bg = a.key === 'met' ? theme.success : a.key === 'unmet' ? theme.textMuted : theme.primary;
+          return (
+            <Pressable key={a.key} onPress={() => setAchieve(a.key)} style={[styles.segmentBtn, on && { backgroundColor: bg }]}>
+              <ThemedText type="smallBold" style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
+                {a.label}
+              </ThemedText>
+            </Pressable>
+          );
+        })}
+      </View>
+
+      {/* 이름 검색 */}
+      <TextInput
+        value={nameQ}
+        onChangeText={setNameQ}
+        placeholder="이름으로 검색"
+        placeholderTextColor={theme.textMuted}
+        style={[styles.goalSearchInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement }]}
+      />
+
+      {/* 교구 탭 */}
+      {presentParishes.length > 0 ? (
+        <View style={[styles.tabTrack, styles.goalGap, { borderColor: theme.border }]}>
+          <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
+            {['전체', ...presentParishes].map((p) => {
+              const on = parish === p;
+              return (
+                <Pressable key={p} onPress={() => setParish(p)} style={styles.tab}>
+                  <ThemedText type="smallBold" style={{ color: on ? theme.primary : theme.textMuted }}>
+                    {p}
+                  </ThemedText>
+                  <View style={[styles.tabUnderline, { backgroundColor: on ? theme.primary : 'transparent' }]} />
+                </Pressable>
+              );
+            })}
+          </ScrollView>
+        </View>
+      ) : null}
+
+      {/* 요약 */}
+      <ThemedText type="caption" themeColor="textSecondary" style={styles.goalSummary} fixed>
+        {basisLabel} 기준 · 목표 {goalMin}분 이상 · 달성 {metCount}명 / 미달성 {rows.length - metCount}명
+      </ThemedText>
+
+      {/* 결과 목록 */}
+      {rows.length === 0 ? (
+        <EmptyState icon="search-outline" message="조건에 맞는 성도가 없습니다." />
+      ) : (
+        <View style={styles.goalList}>
+          {rows.map((r) => (
+            <View key={r.s.userId} style={styles.goalResultRow}>
+              <View style={styles.flex1}>
+                <ThemedText type="small" numberOfLines={1}>
+                  {r.s.name}
+                </ThemedText>
+                <ThemedText type="caption" themeColor="textMuted" numberOfLines={1}>
+                  {r.parish} · {hmLabel(r.sec)}
+                </ThemedText>
+              </View>
+              <Badge label={r.met ? '달성' : '미달성'} tone={r.met ? 'success' : 'textSecondary'} />
+            </View>
+          ))}
+        </View>
+      )}
     </Card>
   );
 }
@@ -810,12 +959,57 @@ const styles = StyleSheet.create({
     borderWidth: StyleSheet.hairlineWidth,
   },
 
-  // 활발한 성도 TOP
-  topRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
-  topRowGap: { marginTop: Spacing.three },
-  rankBadge: { width: 24, height: 24, borderRadius: 12, alignItems: 'center', justifyContent: 'center' },
-  topName: { width: 72 },
   topTime: { width: 86, textAlign: 'right' },
+
+  // 기도시간 달성 검색
+  segment: {
+    flexDirection: 'row',
+    padding: 4,
+    gap: 4,
+    borderRadius: Radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  segmentBtn: { flex: 1, alignItems: 'center', paddingVertical: Spacing.two, borderRadius: Radius.pill },
+  goalGap: { marginTop: Spacing.two },
+  goalRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.three, flexWrap: 'wrap' },
+  goalInput: {
+    width: 64,
+    paddingHorizontal: Spacing.two,
+    paddingVertical: 6,
+    borderRadius: Radius.medium,
+    borderWidth: StyleSheet.hairlineWidth,
+    textAlign: 'center',
+    fontWeight: '800',
+  },
+  presetRow: { flexDirection: 'row', gap: Spacing.one, marginLeft: 'auto' },
+  preset: {
+    paddingHorizontal: Spacing.two,
+    paddingVertical: 5,
+    borderRadius: Radius.pill,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  goalSearchInput: {
+    marginTop: Spacing.two,
+    paddingHorizontal: Spacing.three,
+    paddingVertical: 8,
+    borderRadius: Radius.medium,
+    borderWidth: StyleSheet.hairlineWidth,
+  },
+  goalSummary: { marginTop: Spacing.three },
+  goalList: { marginTop: Spacing.two, gap: Spacing.one },
+  goalResultRow: {
+    flexDirection: 'row',
+    alignItems: 'center',
+    gap: Spacing.two,
+    paddingVertical: Spacing.two,
+    borderTopWidth: StyleSheet.hairlineWidth,
+    borderTopColor: 'transparent',
+  },
+  flex1: { flex: 1 },
+  tabTrack: { borderBottomWidth: StyleSheet.hairlineWidth },
+  tabRow: { flexDirection: 'row' },
+  tab: { alignItems: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.one },
+  tabUnderline: { height: 2.5, borderRadius: 2, alignSelf: 'stretch' },
 
   // 교구별 통계
   parishRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
