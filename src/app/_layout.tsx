@@ -1,7 +1,9 @@
-import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useRouter, useSegments } from 'expo-router';
+import { Ionicons } from '@expo/vector-icons';
+import { DarkTheme, DefaultTheme, Stack, ThemeProvider, useNavigation, useRouter, useSegments } from 'expo-router';
 import * as SplashScreen from 'expo-splash-screen';
 import { StatusBar } from 'expo-status-bar';
 import { useEffect } from 'react';
+import { type ColorValue, Pressable } from 'react-native';
 import { GestureHandlerRootView } from 'react-native-gesture-handler';
 
 import { Colors } from '@/constants/theme';
@@ -92,10 +94,26 @@ export default function RootLayout() {
   );
 }
 
+/** 좌상단 뒤로가기 버튼 — 기본 '‹' 대신 곡선 화살표(arrow-undo) 아이콘 사용. */
+function HeaderBack({ tintColor }: { tintColor?: ColorValue }) {
+  const navigation = useNavigation();
+  if (!navigation.canGoBack()) return null;
+  return (
+    <Pressable
+      onPress={() => navigation.goBack()}
+      hitSlop={12}
+      accessibilityRole="button"
+      accessibilityLabel="뒤로"
+      style={{ paddingVertical: 4, paddingRight: 12 }}>
+      <Ionicons name="arrow-undo-outline" size={24} color={tintColor} />
+    </Pressable>
+  );
+}
+
 function RootNavigator() {
   useStartupGate();
   return (
-    <Stack screenOptions={{ headerBackTitle: '뒤로' }}>
+    <Stack screenOptions={{ headerBackTitle: '뒤로', headerLeft: ({ tintColor }) => <HeaderBack tintColor={tintColor} /> }}>
       <Stack.Screen name="welcome" options={{ headerShown: false, gestureEnabled: false }} />
       <Stack.Screen name="(tabs)" options={{ headerShown: false }} />
       <Stack.Screen name="prayer/today" options={{ title: '오늘의 기도' }} />
