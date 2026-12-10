@@ -427,14 +427,8 @@ function CareSection({ items, members }: { items: { s: AdminMemberPrayerStat; da
   );
 }
 
-// 기도시간 달성 검색 — 기준 기간·목표 선택지
-const GOAL_BASES = [
-  { key: 'today', label: '오늘' },
-  { key: 'week', label: '최근 7일' },
-  { key: 'total', label: '누적' },
-] as const;
-type GoalBasis = (typeof GOAL_BASES)[number]['key'];
-const GOAL_PRESETS = [30, 60, 120] as const;
+// 목표 시간 빠른 선택(시간 단위) — 교회 단위 체크용. 임의 시간은 직접 입력.
+const GOAL_PRESETS = [100, 500, 1000] as const;
 const GOAL_ACHIEVE = [
   { key: 'all', label: '전체' },
   { key: 'met', label: '달성' },
@@ -443,13 +437,12 @@ const GOAL_ACHIEVE = [
 type GoalAchieve = (typeof GOAL_ACHIEVE)[number]['key'];
 
 /**
- * 기도시간 달성 검색 — 기간(오늘·최근 7일·누적)과 목표 시간을 정하고,
+ * 기도시간 달성 검색 — 누적 기도시간이 목표(시간) 이상인지,
  * 달성/미달성·이름·교구로 걸러 성도별 달성 여부를 확인합니다.
  */
 function PrayerGoalSearch({ members, stats }: { members: AppMember[]; stats: AdminMemberPrayerStat[] }) {
   const theme = useTheme();
-  const [basis, setBasis] = useState<GoalBasis>('week');
-  const [goalText, setGoalText] = useState('60');
+  const [goalText, setGoalText] = useState('500');
   const [achieve, setAchieve] = useState<GoalAchieve>('all');
   const [nameQ, setNameQ] = useState('');
   const [parish, setParish] = useState('전체');
@@ -464,72 +457,56 @@ function PrayerGoalSearch({ members, stats }: { members: AppMember[]; stats: Adm
     return [...PARISH_OPTIONS.filter((p) => p !== '미정' && set.has(p)), ...(set.has('미지정') ? ['미지정'] : [])];
   }, [parishOf]);
 
-  const goalMin = Math.max(0, parseInt(goalText || '0', 10) || 0);
-  const goalSec = goalMin * 60;
+  const goalHours = Math.max(0, parseInt(goalText || '0', 10) || 0);
+  const goalSec = goalHours * 3600;
 
   const rows = useMemo(() => {
     const q = nameQ.trim();
     return stats
-      .map((s) => {
-        const sec = basis === 'today' ? s.todaySec : basis === 'week' ? s.weekSec : s.totalSec;
-        return { s, sec, met: sec >= goalSec, parish: parishOf.get(s.userId) ?? '미지정' };
-      })
+      .map((s) => ({ s, sec: s.totalSec, met: s.totalSec >= goalSec, parish: parishOf.get(s.userId) ?? '미지정' }))
       .filter((r) => (achieve === 'all' ? true : achieve === 'met' ? r.met : !r.met))
       .filter((r) => (parish === '전체' ? true : r.parish === parish))
       .filter((r) => (q ? r.s.name.includes(q) : true))
       .sort((a, b) => b.sec - a.sec);
-  }, [stats, basis, goalSec, achieve, parish, nameQ, parishOf]);
+  }, [stats, goalSec, achieve, parish, nameQ, parishOf]);
 
   const metCount = rows.filter((r) => r.met).length;
-  const basisLabel = GOAL_BASES.find((b) => b.key === basis)?.label ?? '';
 
   return (
     <Card>
-      {/* 기간 세그먼트 */}
-      <View style={[styles.segment, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-        {GOAL_BASES.map((b) => {
-          const on = basis === b.key;
-          return (
-            <Pressable key={b.key} onPress={() => setBasis(b.key)} style={[styles.segmentBtn, on && { backgroundColor: theme.primary }]}>
-              <ThemedText type="smallBold" style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
-                {b.label}
-              </ThemedText>
-            </Pressable>
-          );
-        })}
-      </View>
-
-      {/* 목표 시간 입력 + 빠른 선택 */}
+      {/* 목표 시간 입력 (누적 기준) */}
       <View style={styles.goalRow}>
         <ThemedText type="caption" themeColor="textMuted">
           목표
         </ThemedText>
         <TextInput
           value={goalText}
-          onChangeText={(t) => setGoalText(t.replace(/[^0-9]/g, '').slice(0, 5))}
+          onChangeText={(t) => setGoalText(t.replace(/[^0-9]/g, '').slice(0, 6))}
           keyboardType="number-pad"
-          placeholder="60"
+          placeholder="500"
           placeholderTextColor={theme.textMuted}
           style={[styles.goalInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement }]}
         />
         <ThemedText type="caption" themeColor="textMuted">
-          분 이상
+          시간 이상 (누적)
         </ThemedText>
-        <View style={styles.presetRow}>
-          {GOAL_PRESETS.map((g) => {
-            const on = goalMin === g;
-            return (
-              <Pressable
-                key={g}
-                onPress={() => setGoalText(String(g))}
-                style={[styles.preset, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primary : 'transparent' }]}>
-                <ThemedText type="caption" fixed style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
-                  {g}분
-                </ThemedText>
-              </Pressable>
-            );
-          })}
-        </View>
+      </View>
+
+      {/* 목표 빠른 선택(시간) */}
+      <View style={styles.presetRow}>
+        {GOAL_PRESETS.map((g) => {
+          const on = goalHours === g;
+          return (
+            <Pressable
+              key={g}
+              onPress={() => setGoalText(String(g))}
+              style={[styles.preset, { borderColor: on ? theme.primary : theme.border, backgroundColor: on ? theme.primary : 'transparent' }]}>
+              <ThemedText type="caption" fixed style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
+                {g.toLocaleString('ko-KR')}시간
+              </ThemedText>
+            </Pressable>
+          );
+        })}
       </View>
 
       {/* 달성/미달성 세그먼트 */}
@@ -577,7 +554,7 @@ function PrayerGoalSearch({ members, stats }: { members: AppMember[]; stats: Adm
 
       {/* 요약 */}
       <ThemedText type="caption" themeColor="textSecondary" style={styles.goalSummary} fixed>
-        {basisLabel} 기준 · 목표 {goalMin}분 이상 · 달성 {metCount}명 / 미달성 {rows.length - metCount}명
+        누적 목표 {goalHours.toLocaleString('ko-KR')}시간 이상 · 달성 {metCount}명 / 미달성 {rows.length - metCount}명
       </ThemedText>
 
       {/* 결과 목록 */}
@@ -973,7 +950,7 @@ const styles = StyleSheet.create({
   goalGap: { marginTop: Spacing.two },
   goalRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, marginTop: Spacing.three, flexWrap: 'wrap' },
   goalInput: {
-    width: 64,
+    width: 76,
     paddingHorizontal: Spacing.two,
     paddingVertical: 6,
     borderRadius: Radius.medium,
@@ -981,7 +958,7 @@ const styles = StyleSheet.create({
     textAlign: 'center',
     fontWeight: '800',
   },
-  presetRow: { flexDirection: 'row', gap: Spacing.one, marginLeft: 'auto' },
+  presetRow: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.two },
   preset: {
     paddingHorizontal: Spacing.two,
     paddingVertical: 5,
