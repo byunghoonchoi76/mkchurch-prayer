@@ -21,6 +21,7 @@ type CategoryFilter = '전체' | PrayerCategory;
 /** 개인 기도제목 — 나만 보는 목록. 원하면 '기도 요청'으로 올려 성도들과 함께 기도할 수 있습니다. */
 export default function PersonalPrayerScreen() {
   const router = useRouter();
+  const theme = useTheme();
   const { user } = useAuth();
   const needsSignIn = dataMode === 'supabase' && !user;
 
@@ -85,16 +86,35 @@ export default function PersonalPrayerScreen() {
 
           {allItems.length > 0 ? (
             <View style={styles.filters}>
-              <FilterRow
-                options={['전체', ...PRAYER_STATUSES] as StatusFilter[]}
-                value={statusFilter}
-                onChange={setStatusFilter}
-              />
-              <FilterRow
-                options={['전체', ...PRAYER_CATEGORIES] as CategoryFilter[]}
-                value={categoryFilter}
-                onChange={setCategoryFilter}
-              />
+              {/* 상태: 세그먼트 컨트롤 */}
+              <View style={[styles.segment, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+                {(['전체', ...PRAYER_STATUSES] as StatusFilter[]).map((s) => {
+                  const on = statusFilter === s;
+                  return (
+                    <Pressable key={s} onPress={() => setStatusFilter(s)} style={[styles.segmentBtn, on && { backgroundColor: theme.primary }]}>
+                      <ThemedText type="caption" fixed style={{ color: on ? theme.onPrimary : theme.textSecondary, fontWeight: on ? '800' : '600' }}>
+                        {s}
+                      </ThemedText>
+                    </Pressable>
+                  );
+                })}
+              </View>
+              {/* 분류: 스크롤 탭 */}
+              <View style={[styles.tabTrack, { borderColor: theme.border }]}>
+                <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.tabRow}>
+                  {(['전체', ...PRAYER_CATEGORIES] as CategoryFilter[]).map((cf) => {
+                    const on = categoryFilter === cf;
+                    return (
+                      <Pressable key={cf} onPress={() => setCategoryFilter(cf)} style={styles.tab}>
+                        <ThemedText type="smallBold" style={{ color: on ? theme.primary : theme.textMuted }}>
+                          {cf}
+                        </ThemedText>
+                        <View style={[styles.tabUnderline, { backgroundColor: on ? theme.primary : 'transparent' }]} />
+                      </Pressable>
+                    );
+                  })}
+                </ScrollView>
+              </View>
             </View>
           ) : null}
 
@@ -123,42 +143,6 @@ export default function PersonalPrayerScreen() {
         </>
       )}
     </Screen>
-  );
-}
-
-/** 가로 스크롤 필터 칩 줄 (상태 / 분류) */
-function FilterRow<T extends string>({
-  options,
-  value,
-  onChange,
-}: {
-  options: T[];
-  value: T;
-  onChange: (v: T) => void;
-}) {
-  const theme = useTheme();
-  return (
-    <ScrollView horizontal showsHorizontalScrollIndicator={false} contentContainerStyle={styles.filterRow}>
-      {options.map((opt) => {
-        const selected = opt === value;
-        return (
-          <Pressable
-            key={opt}
-            onPress={() => onChange(opt)}
-            style={[
-              styles.filterChip,
-              {
-                backgroundColor: selected ? theme.primary : theme.backgroundElement,
-                borderColor: selected ? theme.primary : theme.border,
-              },
-            ]}>
-            <ThemedText type="caption" style={{ color: selected ? theme.onPrimary : theme.textSecondary, fontWeight: selected ? '800' : '600' }}>
-              {opt}
-            </ThemedText>
-          </Pressable>
-        );
-      })}
-    </ScrollView>
   );
 }
 
@@ -242,14 +226,19 @@ const styles = StyleSheet.create({
     textShadowRadius: 4,
   },
   stack: { gap: Spacing.two },
-  filters: { gap: Spacing.one },
-  filterRow: { gap: Spacing.one, paddingVertical: 2 },
-  filterChip: {
-    paddingHorizontal: Spacing.three,
-    paddingVertical: 6,
+  filters: { gap: Spacing.three },
+  segment: {
+    flexDirection: 'row',
+    padding: 4,
+    gap: 4,
     borderRadius: Radius.pill,
-    borderWidth: 1,
+    borderWidth: StyleSheet.hairlineWidth,
   },
+  segmentBtn: { flex: 1, alignItems: 'center', paddingVertical: Spacing.two, borderRadius: Radius.pill },
+  tabTrack: { borderBottomWidth: StyleSheet.hairlineWidth },
+  tabRow: { flexDirection: 'row' },
+  tab: { alignItems: 'center', paddingHorizontal: Spacing.three, paddingTop: Spacing.two, gap: Spacing.one },
+  tabUnderline: { height: 2.5, borderRadius: 2, alignSelf: 'stretch' },
   rowBetween: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   metaRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.one, flexWrap: 'wrap', flex: 1 },
   headRight: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two },
