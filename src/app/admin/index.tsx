@@ -429,23 +429,19 @@ function CareSection({ items, members }: { items: { s: AdminMemberPrayerStat; da
 
 // 목표 시간 빠른 선택(시간 단위) — 교회 단위 체크용. 임의 시간은 직접 입력.
 const GOAL_PRESETS = [100, 500, 1000] as const;
-const GOAL_ACHIEVE = [
-  { key: 'all', label: '전체' },
-  { key: 'met', label: '달성' },
-  { key: 'unmet', label: '미달성' },
-] as const;
-type GoalAchieve = (typeof GOAL_ACHIEVE)[number]['key'];
+// 결과 목록을 한 번에 보여 줄 인원 수(더보기로 더 펼침).
+const GOAL_PAGE = 5;
 
 /**
- * 기도시간 달성 검색 — 누적 기도시간이 목표(시간) 이상인지,
- * 달성/미달성·이름·교구로 걸러 성도별 달성 여부를 확인합니다.
+ * 기도시간 달성 검색 — 누적 기도시간이 목표(시간) 이상인 '달성 성도'만,
+ * 이름·교구로 걸러 보여 줍니다. (목록은 더보기로 펼침)
  */
 function PrayerGoalSearch({ members, stats }: { members: AppMember[]; stats: AdminMemberPrayerStat[] }) {
   const theme = useTheme();
   const [goalText, setGoalText] = useState('500');
-  const [achieve, setAchieve] = useState<GoalAchieve>('met');
   const [nameQ, setNameQ] = useState('');
   const [parish, setParish] = useState('전체');
+  const [visible, setVisible] = useState(GOAL_PAGE);
 
   const parishOf = useMemo(
     () => new Map(members.map((m) => [m.id, m.parish && m.parish.trim() ? m.parish.trim() : '미지정'])),
@@ -460,17 +456,26 @@ function PrayerGoalSearch({ members, stats }: { members: AppMember[]; stats: Adm
   const goalHours = Math.max(0, parseInt(goalText || '0', 10) || 0);
   const goalSec = goalHours * 3600;
 
+  // 달성(누적 ≥ 목표) 성도만, 이름·교구로 거른 뒤 누적 시간 많은 순으로.
   const rows = useMemo(() => {
     const q = nameQ.trim();
     return stats
-      .map((s) => ({ s, sec: s.totalSec, met: s.totalSec >= goalSec, parish: parishOf.get(s.userId) ?? '미지정' }))
-      .filter((r) => (achieve === 'all' ? true : achieve === 'met' ? r.met : !r.met))
+      .map((s) => ({ s, sec: s.totalSec, parish: parishOf.get(s.userId) ?? '미지정' }))
+      .filter((r) => r.sec >= goalSec)
       .filter((r) => (parish === '전체' ? true : r.parish === parish))
       .filter((r) => (q ? r.s.name.includes(q) : true))
       .sort((a, b) => b.sec - a.sec);
-  }, [stats, goalSec, achieve, parish, nameQ, parishOf]);
+  }, [stats, goalSec, parish, nameQ, parishOf]);
 
-  const metCount = rows.filter((r) => r.met).length;
+  // 조건(목표·교구·이름)이 바뀌면 다시 처음 N명만 보이도록 리셋.
+  const filterKey = `${goalSec}|${parish}|${nameQ.trim()}`;
+  const [prevKey, setPrevKey] = useState(filterKey);
+  if (filterKey !== prevKey) {
+    setPrevKey(filterKey);
+    setVisible(GOAL_PAGE);
+  }
+
+  const shown = rows.slice(0, visible);
 
   return (
     <Card>
@@ -509,28 +514,13 @@ function PrayerGoalSearch({ members, stats }: { members: AppMember[]; stats: Adm
         })}
       </View>
 
-      {/* 달성/미달성 세그먼트 */}
-      <View style={[styles.segment, styles.goalGap, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
-        {GOAL_ACHIEVE.map((a) => {
-          const on = achieve === a.key;
-          const bg = a.key === 'met' ? theme.success : a.key === 'unmet' ? theme.textMuted : theme.primary;
-          return (
-            <Pressable key={a.key} onPress={() => setAchieve(a.key)} style={[styles.segmentBtn, on && { backgroundColor: bg }]}>
-              <ThemedText type="smallBold" style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
-                {a.label}
-              </ThemedText>
-            </Pressable>
-          );
-        })}
-      </View>
-
       {/* 이름 검색 */}
       <TextInput
         value={nameQ}
         onChangeText={setNameQ}
         placeholder="이름으로 검색"
         placeholderTextColor={theme.textMuted}
-        style={[styles.goalSearchInput, { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement }]}
+        style={[styles.goalSearchInput, styles.goalGap, { color: theme.text, borderColor: theme.border, backgroundColor: theme.backgroundElement }]}
       />
 
       {/* 교구 탭 */}
@@ -554,15 +544,15 @@ function PrayerGoalSearch({ members, stats }: { members: AppMember[]; stats: Adm
 
       {/* 요약 */}
       <ThemedText type="caption" themeColor="textSecondary" style={styles.goalSummary} fixed>
-        누적 목표 {goalHours.toLocaleString('ko-KR')}시간 이상 · 달성 {metCount}명 / 미달성 {rows.length - metCount}명
+        누적 목표 {goalHours.toLocaleString('ko-KR')}시간 이상 · 달성 {rows.length}명 / 전체 {stats.length}명
       </ThemedText>
 
-      {/* 결과 목록 */}
+      {/* 결과 목록 (달성 성도만, 더보기로 펼침) */}
       {rows.length === 0 ? (
-        <EmptyState icon="search-outline" message="조건에 맞는 성도가 없습니다." />
+        <EmptyState icon="search-outline" message="조건에 맞는 달성 성도가 없습니다." />
       ) : (
         <View style={styles.goalList}>
-          {rows.map((r) => (
+          {shown.map((r) => (
             <View key={r.s.userId} style={styles.goalResultRow}>
               <View style={styles.flex1}>
                 <ThemedText type="small" numberOfLines={1}>
@@ -572,9 +562,19 @@ function PrayerGoalSearch({ members, stats }: { members: AppMember[]; stats: Adm
                   {r.parish} · {hmLabel(r.sec)}
                 </ThemedText>
               </View>
-              <Badge label={r.met ? '달성' : '미달성'} tone={r.met ? 'success' : 'textSecondary'} />
+              <Badge label="달성" tone="success" />
             </View>
           ))}
+          {rows.length > visible ? (
+            <Button
+              label={`더보기 (${rows.length - visible}명)`}
+              icon="chevron-down"
+              variant="ghost"
+              onPress={() => setVisible((v) => v + GOAL_PAGE)}
+            />
+          ) : visible > GOAL_PAGE ? (
+            <Button label="접기" icon="chevron-up" variant="ghost" onPress={() => setVisible(GOAL_PAGE)} />
+          ) : null}
         </View>
       )}
     </Card>
