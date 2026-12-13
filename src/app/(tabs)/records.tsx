@@ -51,12 +51,27 @@ export default function PrayerRecordsScreen() {
       setManualErr('하루 최대 1440분(24시간)까지 입력할 수 있어요.');
       return;
     }
-    setManualOpen(false);
     if (manualMode === 'add') {
-      await active.addMinutes(mins * 60); // 분 → 초
+      // 하루 합계는 24시간을 넘을 수 없습니다. 오늘 남은 한도만큼만 더합니다.
+      const DAY_SEC = 86400;
+      const usedSec = active.todayMinutes; // 오늘 전체(개인+공동) 기도시간(초)
+      const roomSec = Math.max(0, DAY_SEC - usedSec);
+      if (roomSec <= 0) {
+        setManualErr('오늘은 이미 24시간이 기록되어 더 추가할 수 없어요.');
+        return;
+      }
+      const applySec = Math.min(mins * 60, roomSec);
+      const appliedMin = Math.round(applySec / 60);
+      setManualOpen(false);
+      await active.addMinutes(applySec);
       active.reload();
-      setSavedMsg(`오늘 기도에 ${mins}분을 더했어요.`);
+      setSavedMsg(
+        applySec < mins * 60
+          ? `하루 한도(24시간)에 맞춰 ${appliedMin}분만 더했어요.`
+          : `오늘 기도에 ${appliedMin}분을 더했어요.`,
+      );
     } else {
+      setManualOpen(false);
       // 빼기: 개인 기록의 '오늘' 값에서 빼되 0분 아래로는 내려가지 않게 합니다.
       const curSec = active.personalTodayMinutes; // 초
       const nextSec = Math.max(0, curSec - mins * 60);
