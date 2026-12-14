@@ -19,15 +19,16 @@ export const ChurchInfo = {
   // 네이버 플레이스(정확한 위치) 링크
   mapUrl: 'https://naver.me/5CCocDC6',
   // 기도 타이머 배경음. mp3 등 오디오 파일 링크(광고 없음, 여러 개면 번갈아·반복) 또는 유튜브 링크.
-  // 아래는 Supabase Storage 공개 버킷(prayer-bgm)의 mp3 주소입니다.
-  // create-prayer-bgm-bucket.sql 실행 후 prayer-1.mp3 · prayer-2.mp3 를 업로드하면 재생됩니다.
+  // 아래는 앱과 같은 GitHub Pages 도메인에서 제공되는 mp3 주소입니다(데이터 전송비 0).
+  // 실제 파일은 배포 시 CI(.github/workflows/deploy.yml)가 Supabase 원본에서 받아
+  // dist-pages/prayer-bgm/ 에 함께 올립니다. 서비스워커가 기기에 한 번만 받아 캐시 재생합니다.
   // 비워 두면(빈 배열) 앱이 합성하는 잔잔한 배경음이 재생됩니다.
-  // 주의: 스토리지는 대소문자를 구분합니다. 실제 업로드된 파일명(prayer-1.MP3 …)과 정확히 같아야 합니다.
+  // 주의: 파일명 대소문자(prayer-1.MP3 …)가 실제 파일과 정확히 같아야 합니다.
   prayerBgmUrls: [
-    'https://jwfbmsmasgmbstjizfab.supabase.co/storage/v1/object/public/prayer-bgm/prayer-1.MP3',
-    'https://jwfbmsmasgmbstjizfab.supabase.co/storage/v1/object/public/prayer-bgm/prayer-2.MP3',
-    'https://jwfbmsmasgmbstjizfab.supabase.co/storage/v1/object/public/prayer-bgm/prayer-3.MP3',
-    'https://jwfbmsmasgmbstjizfab.supabase.co/storage/v1/object/public/prayer-bgm/prayer-4.MP3',
+    'https://byunghoonchoi76.github.io/mkchurch-prayer/prayer-bgm/prayer-1.MP3',
+    'https://byunghoonchoi76.github.io/mkchurch-prayer/prayer-bgm/prayer-2.MP3',
+    'https://byunghoonchoi76.github.io/mkchurch-prayer/prayer-bgm/prayer-3.MP3',
+    'https://byunghoonchoi76.github.io/mkchurch-prayer/prayer-bgm/prayer-4.MP3',
   ],
   // 배경음악 출처(크레딧) — prayerBgmUrls 순서와 1:1. 빈 문자열이면 출처 표기를 생략합니다.
   // 4번째 곡('평화의 기도')은 YouTube @christian-bgm 채널의 사용 허가를 받아 출처를 표기합니다.

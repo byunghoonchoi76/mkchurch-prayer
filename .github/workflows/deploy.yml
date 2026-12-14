@@ -48,6 +48,35 @@ jobs:
           EXPO_PUBLIC_SUPABASE_URL: ${{ secrets.EXPO_PUBLIC_SUPABASE_URL }}
           EXPO_PUBLIC_SUPABASE_ANON_KEY: ${{ secrets.EXPO_PUBLIC_SUPABASE_ANON_KEY }}
 
+      # 기도 배경음악(mp3)을 앱과 같은 GitHub Pages 도메인에서 제공합니다(Supabase 전송비 0).
+      # 원본은 Supabase 공개 버킷에 있으므로, 처음 한 번만 받아 Actions 캐시에 저장하고
+      # 이후 배포에는 캐시에서 꺼내 씁니다. (원본 음악을 교체하면 아래 key 의 끝 숫자를 올리세요.)
+      - name: Restore prayer BGM cache
+        id: bgmcache
+        uses: actions/cache@v4
+        with:
+          path: bgm-assets
+          key: prayer-bgm-v1
+
+      - name: Download prayer BGM from Supabase (first time only)
+        if: steps.bgmcache.outputs.cache-hit != 'true'
+        run: |
+          set -e
+          mkdir -p bgm-assets
+          base="https://jwfbmsmasgmbstjizfab.supabase.co/storage/v1/object/public/prayer-bgm"
+          for n in 1 2 3 4; do
+            echo "downloading prayer-$n.MP3"
+            curl -fsSL --retry 5 --retry-delay 3 -o "bgm-assets/prayer-$n.MP3" "$base/prayer-$n.MP3"
+          done
+          ls -la bgm-assets
+
+      - name: Copy prayer BGM into Pages output
+        run: |
+          set -e
+          mkdir -p dist-pages/prayer-bgm
+          cp bgm-assets/prayer-*.MP3 dist-pages/prayer-bgm/
+          echo "== dist-pages/prayer-bgm =="; ls -la dist-pages/prayer-bgm
+
       - name: Publish to gh-pages
         run: |
           cd dist-pages

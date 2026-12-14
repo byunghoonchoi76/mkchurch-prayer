@@ -13,8 +13,11 @@ const CACHE = `mokyang-runtime-${BUILD_ID}`;
 // 기기에 한 번만 받아 두고, 다음부터는 네트워크 없이 캐시에서 재생합니다.
 const BGM_CACHE = 'mokyang-bgm-v1';
 
-// 기도 배경음악 스토리지 경로인지 판별 (Supabase 공개 버킷 prayer-bgm)
+// 기도 배경음악 경로인지 판별.
+// - 현재 위치: 앱과 같은 도메인(GitHub Pages)의 /prayer-bgm/ 아래 mp3
+// - 예전 위치: Supabase 공개 버킷 prayer-bgm (전환기 호환)
 function isBgmRequest(url) {
+  if (url.pathname.includes('/prayer-bgm/')) return true;
   return url.hostname.endsWith('.supabase.co') && url.pathname.includes('/storage/v1/object/public/prayer-bgm/');
 }
 
