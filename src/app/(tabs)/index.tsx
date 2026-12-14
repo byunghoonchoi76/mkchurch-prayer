@@ -6,6 +6,7 @@ import { AppState, Modal, Pressable, ScrollView, StyleSheet, useWindowDimensions
 import { useSafeAreaInsets } from 'react-native-safe-area-context';
 
 import { HeroBanner } from '@/components/hero-banner';
+import { NoticeModal } from '@/components/notice-modal';
 import { PrayerDial } from '@/components/prayer-dial';
 import { CategoryChip } from '@/components/prayer-meta';
 import { Screen } from '@/components/screen';
@@ -18,6 +19,14 @@ import { dataMode, repository, useAsyncData } from '@/lib/data';
 import type { CommunalPrayer, PrayerCategory, PrayerRequest } from '@/lib/data/types';
 import { durationLabel, stackedDuration } from '@/lib/format';
 import { usePrayerBgm } from '@/lib/prayer-bgm';
+import {
+  NOTICE,
+  dismissNoticeForever,
+  isNoticeActive,
+  isNoticeDismissedForever,
+  isNoticeSessionDismissed,
+  markNoticeSessionDismissed,
+} from '@/lib/notice';
 import {
   isCategoryAll,
   TODAY_PRAYER_LABEL,
@@ -165,6 +174,36 @@ export default function MyPrayerScreen() {
   // '기도 마침'이 즉시 반영됩니다. 기도 중 실시간 증가는 기도 모드 안에서 보여 줍니다(아래 TimerCard).
   const churchSeconds = (churchTotal.data ?? 0) + active.totalMinutes;
 
+  // 일정 기간만 뜨는 안내 팝업(공지). 표시 기간 안이고, 이번 세션에 아직 안 떴고,
+  // 이 기기에서 '다시 열지 않기'로 숨기지 않았을 때만 한 번 보여 줍니다.
+  const [noticeOpen, setNoticeOpen] = useState(false);
+  useEffect(() => {
+    if (!isNoticeActive() || isNoticeSessionDismissed()) return;
+    let cancelled = false;
+    void (async () => {
+      if (await isNoticeDismissedForever()) return;
+      if (cancelled) return;
+      setNoticeOpen(true);
+    })();
+    return () => {
+      cancelled = true;
+    };
+  }, []);
+  const closeNotice = useCallback((dontShowAgain: boolean) => {
+    setNoticeOpen(false);
+    markNoticeSessionDismissed();
+    if (dontShowAgain) void dismissNoticeForever();
+  }, []);
+  const goRecordFromNotice = useCallback(
+    (dontShowAgain: boolean) => {
+      setNoticeOpen(false);
+      markNoticeSessionDismissed();
+      if (dontShowAgain) void dismissNoticeForever();
+      router.push({ pathname: '/records', params: { manual: '1' } });
+    },
+    [router],
+  );
+
   return (
     <Screen scroll={false} contentStyle={styles.home}>
       {/* 상단 배너 — 등대의 빛(인도·소망) */}
@@ -184,6 +223,14 @@ export default function MyPrayerScreen() {
           <ChurchTotalBlock seconds={churchSeconds} ready={churchTotal.data != null} />
         </View>
       </ScrollView>
+
+      <NoticeModal
+        visible={noticeOpen}
+        title={NOTICE.title}
+        message={NOTICE.message}
+        onConfirm={goRecordFromNotice}
+        onClose={closeNotice}
+      />
     </Screen>
   );
 }

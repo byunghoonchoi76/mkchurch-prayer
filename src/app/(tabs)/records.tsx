@@ -1,6 +1,6 @@
 import { Ionicons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useLocalSearchParams, useRouter } from 'expo-router';
+import { useEffect, useState } from 'react';
 import { Modal, Pressable, StyleSheet, TextInput, View } from 'react-native';
 import Svg, { Path } from 'react-native-svg';
 
@@ -40,6 +40,17 @@ export default function PrayerRecordsScreen() {
     setManualMode('add');
     setManualOpen(true);
   };
+
+  // 홈의 안내 팝업에서 '기록하러 가기'로 들어오면(…/records?manual=1) 직접 입력 창을 바로 엽니다.
+  const { manual } = useLocalSearchParams<{ manual?: string }>();
+  useEffect(() => {
+    if (manual === '1') {
+      openManual();
+      // 다시 돌아왔을 때 또 열리지 않도록 파라미터를 지웁니다.
+      router.setParams({ manual: undefined as unknown as string });
+    }
+    // eslint-disable-next-line react-hooks/exhaustive-deps
+  }, [manual]);
 
   const saveManual = async () => {
     const mins = parseInt(manualText.replace(/[^0-9]/g, ''), 10);
