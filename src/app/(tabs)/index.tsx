@@ -985,8 +985,10 @@ function PrayerFocusModal({
                               {formatTopicText(t.title)}
                             </ThemedText>
                             {t.body ? (
-                              <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-                                {formatTopicText(t.body)}
+                              // 본문은 왼쪽 정렬로 자연스럽게 읽히게 합니다(가운데 정렬은 줄바꿈이 어색해 가독성↓).
+                              // 작성자가 넣은 줄바꿈은 그대로 살리고, 긴 줄은 화면 폭에서 자연스럽게 넘어갑니다.
+                              <ThemedText type="small" themeColor="textSecondary" style={styles.topicBody}>
+                                {t.body.trim()}
                               </ThemedText>
                             ) : null}
                           </View>
@@ -1344,6 +1346,8 @@ const styles = StyleSheet.create({
     alignItems: 'center',
   },
   focusTopicMeta: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', flexWrap: 'wrap', gap: Spacing.two },
+  // 기도 본문: 왼쪽 정렬·전체 폭·여유 있는 줄간격으로 가독성을 높입니다.
+  topicBody: { alignSelf: 'stretch', textAlign: 'left', lineHeight: 22 },
 
   // '오늘의 기도 고르기' 시트
   flexRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, flex: 1 },
