@@ -782,9 +782,13 @@ function PrayerFocusModal({
   const selectionKey = `${selection.allCategories.join(',')}|${selection.selectedIds.join(',')}`;
   const topicScrollRef = useRef<ScrollView>(null);
   const [cardW, setCardW] = useState(0);
+  const [cardH, setCardH] = useState(0);
   // 카드 한 장의 너비. onLayout 측정값을 쓰되, (NFC로 바로 열릴 때 등) 측정이 0이면
   // 화면 너비에서 좌우 여백을 뺀 값으로 대체해, 기도제목 카드가 항상 보이게 합니다.
   const pageW = cardW > 0 ? cardW : Math.max(1, Math.round(winW - Spacing.four * 2));
+  // 한 장의 높이(세로 스크롤 영역). 가로 페이저 안에서는 높이를 명시적으로 고정해야
+  // 긴 기도제목이 카드 안에서 세로로 스크롤됩니다. 측정 전이면 세로 스크롤 없이 표시.
+  const pageH = cardH > 0 ? cardH : undefined;
   const posRef = useRef(0); // 현재 보이는 장(스크롤 위치 기준). 자동 넘김이 다음 장을 계산할 때 씁니다.
   const lastManualAt = useRef(0); // 마지막으로 직접 넘긴 시각. 자동 넘김 중에도 직접 넘기면 잠시(8초) 자동을 멈춰 읽을 틈을 줍니다.
   const { auto: autoAdvance, setAuto: setAutoAdvance } = useAutoAdvance(); // 자동 넘김 켜기/끄기(이 기기에 저장)
@@ -938,13 +942,19 @@ function PrayerFocusModal({
           {count > 0 ? (
             <>
               {/* 좌우로 밀어 기도제목을 넘겨 봅니다(한 장씩 딱 맞게 멈춤). */}
-              <View style={styles.topicScrollWrap} onLayout={(e) => setCardW(Math.round(e.nativeEvent.layout.width))}>
+              <View
+                style={styles.topicScrollWrap}
+                onLayout={(e) => {
+                  setCardW(Math.round(e.nativeEvent.layout.width));
+                  setCardH(Math.round(e.nativeEvent.layout.height));
+                }}>
                 {pageW > 0 ? (
                   <ScrollView
                     ref={topicScrollRef}
                     horizontal
                     pagingEnabled
                     showsHorizontalScrollIndicator={false}
+                    style={styles.topicHScroll}
                     contentContainerStyle={styles.topicScrollContent}
                     scrollEventThrottle={16}
                     onScroll={onTopicScroll}
@@ -952,25 +962,35 @@ function PrayerFocusModal({
                       lastManualAt.current = Date.now();
                     }}>
                     {ordered.map((t) => (
-                      <View key={t.id} style={[styles.topicPage, { width: pageW }]}>
-                        <View style={[styles.focusTopicCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
-                          <View style={styles.focusTopicMeta}>
-                            <View style={[styles.kindBadge, { backgroundColor: theme.primary + '18', borderColor: theme.primary + '40' }]}>
-                              <ThemedText type="caption" fixed style={{ color: theme.primary, fontWeight: '700' }}>
-                                {TODAY_PRAYER_LABEL[t.kind].long}
-                              </ThemedText>
+                      <View key={t.id} style={[styles.topicPage, { width: pageW, height: pageH }]}>
+                        {/* 기도제목이 길면 세로로 스크롤해 끝까지 읽습니다(짧으면 가운데 정렬). */}
+                        <ScrollView
+                          style={styles.topicVScroll}
+                          contentContainerStyle={styles.topicVScrollContent}
+                          showsVerticalScrollIndicator
+                          scrollEventThrottle={16}
+                          onScrollBeginDrag={() => {
+                            lastManualAt.current = Date.now();
+                          }}>
+                          <View style={[styles.focusTopicCard, { backgroundColor: theme.card, borderColor: theme.border }]}>
+                            <View style={styles.focusTopicMeta}>
+                              <View style={[styles.kindBadge, { backgroundColor: theme.primary + '18', borderColor: theme.primary + '40' }]}>
+                                <ThemedText type="caption" fixed style={{ color: theme.primary, fontWeight: '700' }}>
+                                  {TODAY_PRAYER_LABEL[t.kind].long}
+                                </ThemedText>
+                              </View>
+                              {t.category ? <CategoryChip category={t.category} /> : null}
                             </View>
-                            {t.category ? <CategoryChip category={t.category} /> : null}
-                          </View>
-                          <ThemedText type="subtitle" style={styles.center}>
-                            {formatTopicText(t.title)}
-                          </ThemedText>
-                          {t.body ? (
-                            <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
-                              {formatTopicText(t.body)}
+                            <ThemedText type="subtitle" style={styles.center}>
+                              {formatTopicText(t.title)}
                             </ThemedText>
-                          ) : null}
-                        </View>
+                            {t.body ? (
+                              <ThemedText type="small" themeColor="textSecondary" style={styles.center}>
+                                {formatTopicText(t.body)}
+                              </ThemedText>
+                            ) : null}
+                          </View>
+                        </ScrollView>
                       </View>
                     ))}
                   </ScrollView>
@@ -1307,10 +1327,14 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
   },
-  focusTopicArea: { flex: 1, justifyContent: 'center', gap: Spacing.two, overflow: 'hidden' },
-  topicScrollWrap: { alignSelf: 'stretch' },
-  topicScrollContent: { alignItems: 'center' },
-  topicPage: { justifyContent: 'center', paddingHorizontal: Spacing.one },
+  focusTopicArea: { flex: 1, gap: Spacing.two, overflow: 'hidden' },
+  topicScrollWrap: { flex: 1, alignSelf: 'stretch' },
+  topicHScroll: { flex: 1, alignSelf: 'stretch' },
+  topicScrollContent: { alignItems: 'stretch' },
+  topicPage: { paddingHorizontal: Spacing.one },
+  topicVScroll: { flex: 1, alignSelf: 'stretch' },
+  // 내용이 짧으면 세로 가운데, 길면 위부터 스크롤되도록 flexGrow + 가운데 정렬.
+  topicVScrollContent: { flexGrow: 1, justifyContent: 'center', paddingVertical: Spacing.two },
   focusTopicCard: {
     borderRadius: Radius.large,
     borderWidth: StyleSheet.hairlineWidth,
