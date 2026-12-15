@@ -76,7 +76,7 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
             {member.name}
           </ThemedText>
           {member.role === 'admin' ? <Badge label="관리자" tone="accent" /> : null}
-          {member.parishAdmin ? <Badge label="교역자" tone="success" /> : null}
+          {member.parishAdmin ? <Badge label="교구교역자" tone="success" /> : null}
           {isMe ? <Badge label="나" tone="textSecondary" /> : null}
         </View>
         <ThemedText type="caption" themeColor="textMuted">
@@ -149,11 +149,11 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
                 style={styles.actionIcon}
               />
               <View style={styles.flex}>
-                <ThemedText type="small">{member.parishAdmin ? '교구 교역자 해제' : '교구 교역자 지정'}</ThemedText>
+                <ThemedText type="small">{member.parishAdmin ? '교구교역자 해제' : '교구교역자 지정'}</ThemedText>
                 <ThemedText type="caption" themeColor="textMuted">
                   {canBeParishAdmin
                     ? member.parishAdmin
-                      ? '이 성도의 교역자 권한을 해제합니다'
+                      ? '이 성도의 교구교역자 권한을 해제합니다'
                       : '본인 교구 현황을 볼 수 있게 합니다'
                     : '교구를 먼저 지정하세요'}
                 </ThemedText>
@@ -213,7 +213,7 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
               {member.name} 님의 교구
             </ThemedText>
             <ThemedText type="caption" themeColor="textMuted" style={[styles.center, styles.mt4]}>
-              교구를 선택하면 바로 반영됩니다. (교역자로 지정하려면 교구가 필요해요)
+              교구를 선택하면 바로 반영됩니다. (교구교역자로 지정하려면 교구가 필요해요)
             </ThemedText>
             {error ? (
               <ThemedText type="caption" themeColor="danger" style={[styles.center, styles.mt4]}>

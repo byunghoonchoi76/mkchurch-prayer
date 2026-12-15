@@ -7,7 +7,7 @@ import { MemberListDivider, MemberRow } from '@/components/member-row';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Badge, Button, Card, EmptyState, ErrorState, ListRow, LoadingState, SectionHeader } from '@/components/ui';
-import { PARISH_OPTIONS } from '@/constants/church-roles';
+import { MINISTER_PARISH, PARISH_OPTIONS } from '@/constants/church-roles';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -124,9 +124,12 @@ export default function AdminDashboardScreen() {
   const rate = data && data.memberCount > 0 ? Math.round((todayCount / data.memberCount) * 100) : 0;
 
   const rankDays = (last: string | null) => (last ? Math.round((Date.parse(today) - Date.parse(last)) / 86400000) : 99999);
+  // 교역자(담임목사·교역자) 그룹은 돌봄 대상이 아니므로 명단에서 제외합니다.
+  const parishById = new Map((data?.members ?? []).map((m) => [m.id, (m.parish ?? '').trim()]));
   const care = stats
     .map((s) => ({ s, days: s.lastPrayed ? Math.round((Date.parse(today) - Date.parse(s.lastPrayed)) / 86400000) : null }))
     .filter((x) => x.days === null || x.days >= 7)
+    .filter((x) => parishById.get(x.s.userId) !== MINISTER_PARISH)
     .sort((a, b) => rankDays(b.s.lastPrayed) - rankDays(a.s.lastPrayed));
 
   return (
@@ -140,7 +143,7 @@ export default function AdminDashboardScreen() {
             <ThemedText type="smallBold" themeColor="primary">
               {scopedParish}
             </ThemedText>{' '}
-            교역자로 로그인했어요. 본인 교구의 현황만 표시됩니다.
+            교구교역자로 로그인했어요. 본인 교구의 현황만 표시됩니다.
           </ThemedText>
         </Card>
       ) : null}
@@ -304,7 +307,7 @@ export default function AdminDashboardScreen() {
       </View>
 
       <ThemedText type="caption" themeColor="textMuted" style={styles.note}>
-        각 성도 오른쪽 ⋯ 버튼을 누르면 교구 지정·교구 교역자 지정·삭제를 할 수 있어요. 교역자는 교구가 정해진 성도만 지정할 수 있고, 본인 교구의 현황만 볼 수 있어요. 삭제한 계정은 되돌릴 수 없습니다.
+        각 성도 오른쪽 ⋯ 버튼을 누르면 교구 지정·교구교역자 지정·삭제를 할 수 있어요. 교구교역자는 교구가 정해진 성도만 지정할 수 있고, 본인 교구의 현황만 볼 수 있어요. 삭제한 계정은 되돌릴 수 없습니다.
       </ThemedText>
         </>
       ) : null}

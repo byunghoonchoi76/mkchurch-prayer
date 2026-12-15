@@ -6,7 +6,7 @@ import { Pressable, ScrollView, StyleSheet, View } from 'react-native';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Card, EmptyState, LoadingState } from '@/components/ui';
-import { PARISH_OPTIONS } from '@/constants/church-roles';
+import { MINISTER_PARISH, PARISH_OPTIONS } from '@/constants/church-roles';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -63,6 +63,8 @@ export default function CareListScreen() {
         return { userId: s.userId, name: s.name, parish: p, position: mem?.position, days: d };
       })
       .filter((x) => x.days === null || x.days >= days)
+      // 교역자(담임목사·교역자) 그룹은 돌봄 대상이 아니므로 제외합니다.
+      .filter((x) => x.parish !== MINISTER_PARISH)
       .sort((a, b) => (b.days ?? 99999) - (a.days ?? 99999));
   }, [data, memberOf, days]);
 
