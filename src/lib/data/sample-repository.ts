@@ -743,6 +743,21 @@ export const sampleRepository: ChurchRepository = {
     sampleMembers = sampleMembers.map((m) => (m.id === userId ? { ...m, parish: p || undefined } : m));
   },
 
+  async setMemberPosition(userId: string, position: string) {
+    await ready();
+    await delay();
+    const p = position.trim();
+    sampleMembers = sampleMembers.map((m) => (m.id === userId ? { ...m, position: p || undefined } : m));
+  },
+
+  async setMemberAssignments(userId: string, assignments: string[]) {
+    await ready();
+    await delay();
+    const clean = Array.from(new Set(assignments.map((a) => a.trim()).filter(Boolean)));
+    const hasParish = clean.some((a) => ['1교구', '2교구', '3교구', '4교구', '5교구', '6교구', '청년교구'].includes(a));
+    sampleMembers = sampleMembers.map((m) => (m.id === userId ? { ...m, assignments: clean, parishAdmin: hasParish } : m));
+  },
+
   async searchUsers(query: string) {
     await ready();
     await delay(120);

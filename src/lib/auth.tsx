@@ -1,6 +1,7 @@
 import AsyncStorage from '@react-native-async-storage/async-storage';
 import { createContext, useCallback, useContext, useEffect, useMemo, useState, type ReactNode } from 'react';
 
+import { isParishAssignment } from '@/constants/church-roles';
 import type { AppUser, Role } from '@/lib/data/types';
 import { hasSupabaseConfig, supabase } from '@/lib/supabase';
 
@@ -59,7 +60,7 @@ async function loadSupabaseUser(): Promise<AppUser | null> {
   // 확장 컬럼 조회가 실패하면 기본 컬럼만 다시 읽습니다.
   const ext = await supabase
     .from('profiles')
-    .select('name, role, birth_date, birth_calendar, position, parish, affiliation, parish_admin')
+    .select('name, role, birth_date, birth_calendar, position, parish, affiliation, parish_admin, assignments')
     .eq('id', authUser.id)
     .maybeSingle();
   let profile = ext.data as Record<string, string | null> | null;
@@ -79,6 +80,9 @@ async function loadSupabaseUser(): Promise<AppUser | null> {
     parish: profile?.parish ?? undefined,
     affiliation: profile?.affiliation ?? undefined,
     parishAdmin: Boolean((profile as Record<string, unknown> | null)?.parish_admin),
+    assignments: Array.isArray((profile as Record<string, unknown> | null)?.assignments)
+      ? ((profile as Record<string, unknown>).assignments as string[])
+      : [],
   };
 }
 
@@ -232,8 +236,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       user,
       loading,
       isAdmin: user?.role === 'admin',
-      isParishAdmin:
-        !!user && user.parishAdmin === true && !!user.parish && user.parish.trim() !== '' && user.parish !== '미정',
+      isParishAdmin: !!user && Array.isArray(user.assignments) && user.assignments.some(isParishAssignment),
       guestAck,
       chooseGuest,
       signIn,

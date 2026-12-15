@@ -7,7 +7,7 @@ import { MemberListDivider, MemberRow } from '@/components/member-row';
 import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Badge, Button, Card, EmptyState, ErrorState, ListRow, LoadingState, SectionHeader } from '@/components/ui';
-import { MINISTER_PARISH, PARISH_OPTIONS } from '@/constants/church-roles';
+import { MINISTER_PARISH, PARISH_OPTIONS, isParishAssignment } from '@/constants/church-roles';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
@@ -63,9 +63,10 @@ export default function AdminDashboardScreen() {
   const router = useRouter();
   const theme = useTheme();
   const { user, isAdmin, isParishAdmin } = useAuth();
-  // 교구 교역자는 본인 교구만 열람(관리자 전용 관리 기능은 숨김). DB에서도 교구별로 제한됩니다.
-  const scopedParish = !isAdmin && isParishAdmin ? (user?.parish ?? '') : '';
-  const dashTitle = isAdmin ? '관리자 대시보드' : scopedParish ? `${scopedParish} 현황` : '교구 현황';
+  // 교구 교역자는 본인 담당 교구만 열람(관리자 전용 관리 기능은 숨김). DB에서도 교구별로 제한됩니다.
+  const scopedParishes = !isAdmin && isParishAdmin ? (user?.assignments ?? []).filter(isParishAssignment) : [];
+  const scopeLabel = scopedParishes.join(' · ');
+  const dashTitle = isAdmin ? '관리자 대시보드' : scopeLabel ? `${scopeLabel} 현황` : '교구 현황';
   const [query, setQuery] = useState('');
   const [shareOpen, setShareOpen] = useState(false);
   const [copied, setCopied] = useState(false);
@@ -136,14 +137,14 @@ export default function AdminDashboardScreen() {
     <Screen onRefresh={summary.reload}>
       <Stack.Screen options={{ title: dashTitle }} />
 
-      {scopedParish ? (
+      {scopeLabel ? (
         <Card style={styles.scopeBanner}>
           <Ionicons name="people-circle-outline" size={20} color={theme.primary} />
           <ThemedText type="caption" themeColor="textSecondary" style={styles.flex}>
             <ThemedText type="smallBold" themeColor="primary">
-              {scopedParish}
+              {scopeLabel}
             </ThemedText>{' '}
-            교구교역자로 로그인했어요. 본인 교구의 현황만 표시됩니다.
+            교구 담당 교역자로 로그인했어요. 담당 교구의 현황만 표시됩니다.
           </ThemedText>
         </Card>
       ) : null}

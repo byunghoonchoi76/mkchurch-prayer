@@ -828,7 +828,7 @@ export const supabaseRepository: ChurchRepository = {
     const sb = requireSupabase();
     const res = await sb
       .from('profiles')
-      .select('id, name, role, parish, position, birth_date, created_at, parish_admin')
+      .select('id, name, role, parish, position, birth_date, created_at, parish_admin, assignments')
       .order('created_at', { ascending: false });
     if (res.error) throw new Error(res.error.message);
     return (
@@ -841,6 +841,7 @@ export const supabaseRepository: ChurchRepository = {
         birth_date: string | null;
         created_at: string;
         parish_admin: boolean | null;
+        assignments: string[] | null;
       }[]
     ).map((r) => ({
       id: r.id,
@@ -851,6 +852,7 @@ export const supabaseRepository: ChurchRepository = {
       birthDate: r.birth_date ?? undefined,
       createdAt: r.created_at,
       parishAdmin: r.parish_admin === true,
+      assignments: Array.isArray(r.assignments) ? r.assignments : [],
     }));
   },
 
@@ -871,6 +873,18 @@ export const supabaseRepository: ChurchRepository = {
   async setMemberParish(userId: string, parish: string) {
     const sb = requireSupabase();
     const { error } = await sb.rpc('set_member_parish', { p_user: userId, p_parish: parish });
+    if (error) throw new Error(error.message);
+  },
+
+  async setMemberPosition(userId: string, position: string) {
+    const sb = requireSupabase();
+    const { error } = await sb.rpc('set_member_position', { p_user: userId, p_position: position });
+    if (error) throw new Error(error.message);
+  },
+
+  async setMemberAssignments(userId: string, assignments: string[]) {
+    const sb = requireSupabase();
+    const { error } = await sb.rpc('set_member_assignments', { p_user: userId, p_assignments: assignments });
     if (error) throw new Error(error.message);
   },
 

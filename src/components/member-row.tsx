@@ -4,7 +4,13 @@ import { Modal, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
 import { Badge, Button } from '@/components/ui';
-import { PARISH_OPTIONS } from '@/constants/church-roles';
+import {
+  ASSIGNABLE_PARISHES,
+  DEPARTMENT_OPTIONS,
+  PARISH_OPTIONS,
+  POSITION_OPTIONS,
+  isParishAssignment,
+} from '@/constants/church-roles';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { repository } from '@/lib/data';
@@ -23,21 +29,7 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
   // 교구 · 직분 · 가입일 을 한 줄로 (빈 값은 건너뜀)
   const meta = [member.parish, member.position].filter(Boolean).join(' · ');
 
-  // 교구 교역자는 '본인 교구'만 열람하므로, 교구가 지정된 성도만 지정할 수 있습니다.
-  const canBeParishAdmin = !!member.parish && member.parish.trim() !== '' && member.parish !== '미정';
-
-  const toggleParishAdmin = async () => {
-    setPBusy(true);
-    setError(undefined);
-    try {
-      await repository.setParishAdmin(member.id, !member.parishAdmin);
-      onDeleted(); // 목록 새로고침 (상태 반영)
-    } catch (e) {
-      setError(e instanceof Error ? e.message : '변경하지 못했습니다.');
-    } finally {
-      setPBusy(false);
-    }
-  };
+  const assignments = member.assignments ?? [];
 
   const [parishOpen, setParishOpen] = useState(false);
   const chooseParish = async (value: string) => {
@@ -53,6 +45,47 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
       setPBusy(false);
     }
   };
+
+  const [positionOpen, setPositionOpen] = useState(false);
+  const choosePosition = async (value: string) => {
+    setPBusy(true);
+    setError(undefined);
+    try {
+      await repository.setMemberPosition(member.id, value);
+      setPositionOpen(false);
+      onDeleted();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '직분을 바꾸지 못했습니다.');
+    } finally {
+      setPBusy(false);
+    }
+  };
+
+  // 담당(교구/부서) 다중 선택 — 모달에서 임시로 고른 뒤 한 번에 저장
+  const [assignOpen, setAssignOpen] = useState(false);
+  const [draft, setDraft] = useState<string[]>(assignments);
+  const openAssign = () => {
+    setDraft(member.assignments ?? []);
+    setError(undefined);
+    setAssignOpen(true);
+  };
+  const toggleDraft = (value: string) => {
+    setDraft((cur) => (cur.includes(value) ? cur.filter((v) => v !== value) : [...cur, value]));
+  };
+  const saveAssignments = async () => {
+    setPBusy(true);
+    setError(undefined);
+    try {
+      await repository.setMemberAssignments(member.id, draft);
+      setAssignOpen(false);
+      onDeleted();
+    } catch (e) {
+      setError(e instanceof Error ? e.message : '담당을 저장하지 못했습니다.');
+    } finally {
+      setPBusy(false);
+    }
+  };
+  const assignLabel = assignments.length ? assignments.join(' · ') : '없음';
 
   const remove = async () => {
     setBusy(true);
@@ -76,7 +109,9 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
             {member.name}
           </ThemedText>
           {member.role === 'admin' ? <Badge label="관리자" tone="accent" /> : null}
-          {member.parishAdmin ? <Badge label="교구교역자" tone="success" /> : null}
+          {assignments.map((a) => (
+            <Badge key={a} label={`${a} 담당`} tone={isParishAssignment(a) ? 'success' : 'primary'} />
+          ))}
           {isMe ? <Badge label="나" tone="textSecondary" /> : null}
         </View>
         <ThemedText type="caption" themeColor="textMuted">
@@ -132,32 +167,40 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
             </Pressable>
 
             <Pressable
-              disabled={!canBeParishAdmin}
-              style={({ pressed }) => [
-                styles.actionItem,
-                pressed && canBeParishAdmin && { backgroundColor: theme.backgroundElement },
-                !canBeParishAdmin && styles.actionDisabled,
-              ]}
+              style={({ pressed }) => [styles.actionItem, pressed && { backgroundColor: theme.backgroundElement }]}
               onPress={() => {
                 setMenuOpen(false);
-                void toggleParishAdmin();
+                setPositionOpen(true);
+              }}>
+              <Ionicons name="ribbon-outline" size={22} color={theme.textSecondary} style={styles.actionIcon} />
+              <View style={styles.flex}>
+                <ThemedText type="small">직분 지정</ThemedText>
+                <ThemedText type="caption" themeColor="textMuted">
+                  현재: {member.position && member.position.trim() !== '' ? member.position : '미지정'}
+                </ThemedText>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [styles.actionItem, pressed && { backgroundColor: theme.backgroundElement }]}
+              onPress={() => {
+                setMenuOpen(false);
+                openAssign();
               }}>
               <Ionicons
-                name={member.parishAdmin ? 'shield-checkmark' : 'shield-checkmark-outline'}
+                name={assignments.length ? 'shield-checkmark' : 'shield-checkmark-outline'}
                 size={22}
-                color={member.parishAdmin ? theme.success : theme.textSecondary}
+                color={assignments.length ? theme.success : theme.textSecondary}
                 style={styles.actionIcon}
               />
               <View style={styles.flex}>
-                <ThemedText type="small">{member.parishAdmin ? '교구교역자 해제' : '교구교역자 지정'}</ThemedText>
+                <ThemedText type="small">담당 지정</ThemedText>
                 <ThemedText type="caption" themeColor="textMuted">
-                  {canBeParishAdmin
-                    ? member.parishAdmin
-                      ? '이 성도의 교구교역자 권한을 해제합니다'
-                      : '본인 교구 현황을 볼 수 있게 합니다'
-                    : '교구를 먼저 지정하세요'}
+                  현재: {assignLabel} · 교구 담당은 해당 교구 현황을 볼 수 있어요
                 </ThemedText>
               </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
             </Pressable>
 
             <Pressable
@@ -213,7 +256,7 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
               {member.name} 님의 교구
             </ThemedText>
             <ThemedText type="caption" themeColor="textMuted" style={[styles.center, styles.mt4]}>
-              교구를 선택하면 바로 반영됩니다. (교구교역자로 지정하려면 교구가 필요해요)
+              교구를 선택하면 바로 반영됩니다.
             </ThemedText>
             {error ? (
               <ThemedText type="caption" themeColor="danger" style={[styles.center, styles.mt4]}>
@@ -238,6 +281,108 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
             </View>
             <View style={styles.btnRow}>
               <Button label="닫기" variant="ghost" style={styles.flex} onPress={() => setParishOpen(false)} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={positionOpen} transparent animationType="fade" onRequestClose={() => setPositionOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => (pBusy ? null : setPositionOpen(false))}>
+          <Pressable style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.border }]} onPress={() => {}}>
+            <ThemedText type="smallBold" style={styles.center}>
+              {member.name} 님의 직분
+            </ThemedText>
+            <ThemedText type="caption" themeColor="textMuted" style={[styles.center, styles.mt4]}>
+              직분을 선택하면 바로 반영됩니다.
+            </ThemedText>
+            {error ? (
+              <ThemedText type="caption" themeColor="danger" style={[styles.center, styles.mt4]}>
+                {error}
+              </ThemedText>
+            ) : null}
+            <View style={styles.parishChips}>
+              {POSITION_OPTIONS.map((p) => {
+                const on = (member.position ?? '') === p;
+                return (
+                  <Pressable
+                    key={p}
+                    onPress={() => void choosePosition(p)}
+                    disabled={pBusy}
+                    style={[styles.pChip, { backgroundColor: on ? theme.primary : theme.backgroundElement, borderColor: on ? theme.primary : theme.border }]}>
+                    <ThemedText type="smallBold" style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
+                      {p}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+            <View style={styles.btnRow}>
+              <Button label="닫기" variant="ghost" style={styles.flex} onPress={() => setPositionOpen(false)} />
+            </View>
+          </Pressable>
+        </Pressable>
+      </Modal>
+
+      <Modal visible={assignOpen} transparent animationType="fade" onRequestClose={() => setAssignOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => (pBusy ? null : setAssignOpen(false))}>
+          <Pressable style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.border }]} onPress={() => {}}>
+            <ThemedText type="smallBold" style={styles.center}>
+              {member.name} 님의 담당
+            </ThemedText>
+            <ThemedText type="caption" themeColor="textMuted" style={[styles.center, styles.mt4]}>
+              여러 개 선택할 수 있어요. 교구 담당만 해당 교구 현황을 볼 수 있고, 부서는 구분 표시만 됩니다.
+            </ThemedText>
+            {error ? (
+              <ThemedText type="caption" themeColor="danger" style={[styles.center, styles.mt4]}>
+                {error}
+              </ThemedText>
+            ) : null}
+
+            <ThemedText type="caption" themeColor="textMuted" style={styles.groupLabel}>
+              교구 담당 (현황 열람)
+            </ThemedText>
+            <View style={styles.parishChips}>
+              {ASSIGNABLE_PARISHES.map((p) => {
+                const on = draft.includes(p);
+                return (
+                  <Pressable
+                    key={p}
+                    onPress={() => toggleDraft(p)}
+                    disabled={pBusy}
+                    style={[styles.pChip, { backgroundColor: on ? theme.success : theme.backgroundElement, borderColor: on ? theme.success : theme.border }]}>
+                    <ThemedText type="smallBold" style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
+                      {on ? '✓ ' : ''}
+                      {p}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <ThemedText type="caption" themeColor="textMuted" style={styles.groupLabel}>
+              부서 담당 (구분 표시)
+            </ThemedText>
+            <View style={styles.parishChips}>
+              {DEPARTMENT_OPTIONS.map((p) => {
+                const on = draft.includes(p);
+                return (
+                  <Pressable
+                    key={p}
+                    onPress={() => toggleDraft(p)}
+                    disabled={pBusy}
+                    style={[styles.pChip, { backgroundColor: on ? theme.primary : theme.backgroundElement, borderColor: on ? theme.primary : theme.border }]}>
+                    <ThemedText type="smallBold" style={{ color: on ? theme.onPrimary : theme.textSecondary }}>
+                      {on ? '✓ ' : ''}
+                      {p}
+                    </ThemedText>
+                  </Pressable>
+                );
+              })}
+            </View>
+
+            <View style={styles.btnRow}>
+              <Button label="취소" variant="ghost" style={styles.flex} onPress={() => setAssignOpen(false)} />
+              <Button label="저장" style={styles.flex} loading={pBusy} onPress={() => void saveAssignments()} />
             </View>
           </Pressable>
         </Pressable>
@@ -290,7 +435,8 @@ const styles = StyleSheet.create({
   actionIcon: { width: 24, textAlign: 'center' },
   actionDisabled: { opacity: 0.45 },
   btnRow: { flexDirection: 'row', gap: Spacing.two, marginTop: Spacing.four },
-  parishChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center', marginTop: Spacing.three },
+  parishChips: { flexDirection: 'row', flexWrap: 'wrap', gap: Spacing.two, justifyContent: 'center', marginTop: Spacing.two },
+  groupLabel: { marginTop: Spacing.three, textAlign: 'center' },
   pChip: {
     paddingVertical: Spacing.two,
     paddingHorizontal: Spacing.three,

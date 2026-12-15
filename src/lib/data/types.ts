@@ -17,8 +17,10 @@ export interface AppUser {
   parish?: string;
   /** 소속 (선택) — 예: OO구역, OO팀 */
   affiliation?: string;
-  /** 교구 교역자 여부 — true 면 본인 교구의 현황을 (관리자 대시보드에서) 열람할 수 있습니다. */
+  /** 교구 교역자 여부 — 담당에 실제 교구가 하나라도 있으면 true(DB에서 동기화). */
   parishAdmin?: boolean;
+  /** 담당 목록(교구/부서) — 교구 담당만 해당 교구 현황 열람 권한이 생깁니다. */
+  assignments?: string[];
 }
 
 /** 예배 안내 화면에서 묶어 보여 주는 분류 */
@@ -296,8 +298,10 @@ export interface AppMember {
   birthDate?: string;
   /** 가입일 (ISO) */
   createdAt: string;
-  /** 교구 교역자 여부 — 본인 교구 현황 열람 권한. */
+  /** 교구 교역자 여부 — 담당에 실제 교구가 있으면 true. */
   parishAdmin?: boolean;
+  /** 담당 목록(교구/부서). 교역자 구분·교구 열람 권한에 사용. */
+  assignments?: string[];
 }
 
 /** 관리자 대시보드용 성도별 기도시간 집계 (초 단위) */
@@ -466,6 +470,10 @@ export interface ChurchRepository {
   setParishAdmin(userId: string, on: boolean): Promise<void>;
   /** 성도의 교구를 지정합니다 (관리자 전용, 서버에서 권한 확인). 빈 값이면 미지정. */
   setMemberParish(userId: string, parish: string): Promise<void>;
+  /** 성도의 직분을 지정합니다 (관리자 전용, 서버에서 권한 확인). 빈 값이면 미지정. */
+  setMemberPosition(userId: string, position: string): Promise<void>;
+  /** 교역자의 담당(교구/부서)을 지정합니다 (복수, 관리자 전용). 교구 담당만 열람 권한. */
+  setMemberAssignments(userId: string, assignments: string[]): Promise<void>;
   /** 앱에 등록된 성도를 이름으로 검색합니다(초대용, 관리자·리더만). */
   searchUsers(query: string): Promise<DirectoryUser[]>;
   /** 소통방 멤버 목록(이름·역할·알림) */
