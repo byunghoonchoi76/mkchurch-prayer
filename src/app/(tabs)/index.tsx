@@ -55,7 +55,7 @@ const TOPIC_ROTATE_MS = 8000;
 type PrayerTime = ReturnType<typeof usePrayerTime>;
 
 /** '오늘의 기도'에서 돌려 가며 보여 주는 한 장(개인·공동·중보 공통 모양). */
-type FocusTopic = { id: string; title: string; body: string; kind: TodayPrayerKind; category?: PrayerCategory; answered?: boolean };
+type FocusTopic = { id: string; title: string; body: string; kind: TodayPrayerKind; category?: PrayerCategory; answered?: boolean; author?: string; anonymous?: boolean };
 
 /** 카테고리별 기도제목 묶음. */
 type TopicsByKind = Record<TodayPrayerKind, FocusTopic[]>;
@@ -70,6 +70,8 @@ const requestToTopic =
     kind,
     category: r.category,
     answered: r.answered,
+    author: r.author,
+    anonymous: r.anonymous,
   });
 const communalToTopic = (c: CommunalPrayer): FocusTopic => ({ id: c.id, title: c.title, body: c.body, kind: 'communal' });
 
@@ -984,6 +986,12 @@ function PrayerFocusModal({
                             <ThemedText type="subtitle" style={styles.center}>
                               {formatTopicText(t.title)}
                             </ThemedText>
+                            {/* 중보기도는 누가 요청했는지(또는 익명) 함께 보여 줍니다. */}
+                            {t.kind === 'intercession' && (t.anonymous || t.author) ? (
+                              <ThemedText type="caption" themeColor="textMuted" style={styles.center}>
+                                {t.anonymous ? '익명의 기도 요청' : `${t.author} 님의 기도 요청`}
+                              </ThemedText>
+                            ) : null}
                             {t.body ? (
                               // 본문은 왼쪽 정렬로 자연스럽게 읽히게 합니다(가운데 정렬은 줄바꿈이 어색해 가독성↓).
                               // 작성자가 넣은 줄바꿈은 그대로 살리고, 긴 줄은 화면 폭에서 자연스럽게 넘어갑니다.
