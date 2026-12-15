@@ -383,13 +383,14 @@ function CareSection({ items, members }: { items: { s: AdminMemberPrayerStat; da
         accessibilityRole="button"
         style={({ pressed }) => [styles.careSummary, pressed && { opacity: 0.6 }]}>
         <Ionicons name="heart-outline" size={20} color={theme.accent} />
-        <ThemedText type="small" style={styles.flex}>
-          최근 7일 기도 기록이 없는 성도{' '}
-          <ThemedText type="smallBold" themeColor="primary">
-            {items.length}명
-          </ThemedText>
+        <ThemedText type="small" themeColor="textSecondary" numberOfLines={1} style={styles.careSummaryText}>
+          최근 7일 기도 기록 없음
         </ThemedText>
-        <ThemedText type="caption" themeColor="textMuted" fixed>
+        <ThemedText type="smallBold" themeColor="primary" fixed numberOfLines={1}>
+          {items.length}명
+        </ThemedText>
+        <View style={styles.flex} />
+        <ThemedText type="caption" themeColor="textMuted" fixed numberOfLines={1}>
           {open ? '접기' : '교구별 명단'}
         </ThemedText>
         <Ionicons name={open ? 'chevron-up' : 'chevron-down'} size={16} color={theme.textMuted} />
@@ -926,6 +927,7 @@ const styles = StyleSheet.create({
   careHint: { marginBottom: Spacing.two },
   careRow: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two },
   careSummary: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.one },
+  careSummaryText: { flexShrink: 1 },
   careBody: { marginTop: Spacing.two, gap: Spacing.two },
   careGroup: { gap: Spacing.one },
   careGroupHead: {
