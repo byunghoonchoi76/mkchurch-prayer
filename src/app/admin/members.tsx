@@ -6,6 +6,7 @@ import { Screen } from '@/components/screen';
 import { ThemedText } from '@/components/themed-text';
 import { Card, EmptyState, ErrorState, LoadingState, SectionHeader } from '@/components/ui';
 import { Spacing } from '@/constants/theme';
+import { MINISTER_PARISH } from '@/constants/church-roles';
 import { useAuth } from '@/lib/auth';
 import { repository, useAsyncData } from '@/lib/data';
 import type { AppMember } from '@/lib/data/types';
@@ -49,7 +50,9 @@ export default function AdminMembersScreen() {
       <Stack.Screen options={{ title: navTitle }} />
 
       <View style={{ gap: Spacing.one }}>
-        <SectionHeader title={`${FIELD_LABEL[field]} · ${value}`} />
+        <SectionHeader
+          title={field === 'parish' && value === MINISTER_PARISH ? value : `${FIELD_LABEL[field]} · ${value}`}
+        />
         <ThemedText type="caption" themeColor="textMuted">
           모두 {list.length}명
         </ThemedText>
