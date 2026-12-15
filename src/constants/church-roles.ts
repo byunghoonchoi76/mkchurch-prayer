@@ -20,7 +20,18 @@ export const POSITION_OPTIONS = ['성도', '집사', '권사', '안수집사', '
 export const ASSIGNABLE_PARISHES = ['1교구', '2교구', '3교구', '4교구', '5교구', '6교구', '청년교구'] as const;
 
 /** 부서 담당 목록 — 필요하면 이 배열만 고치면 담당 선택지에 바로 반영됩니다. */
-export const DEPARTMENT_OPTIONS = ['교육부', '유초등부', '중고등부', '시니어', '미디어', '찬양/예배'] as const;
+export const DEPARTMENT_OPTIONS = [
+  '교육부',
+  '유아부',
+  '유치부',
+  '소년부',
+  '초등부',
+  '중등부',
+  '고등부',
+  '시니어',
+  '미디어',
+  '찬양/예배',
+] as const;
 
 /** 담당으로 지정할 수 있는 전체 선택지(교구 + 부서). */
 export const ASSIGNMENT_OPTIONS = [...ASSIGNABLE_PARISHES, ...DEPARTMENT_OPTIONS] as const;
