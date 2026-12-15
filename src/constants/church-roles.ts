@@ -21,7 +21,6 @@ export const ASSIGNABLE_PARISHES = ['1교구', '2교구', '3교구', '4교구', 
 
 /** 부서 담당 목록 — 필요하면 이 배열만 고치면 담당 선택지에 바로 반영됩니다. */
 export const DEPARTMENT_OPTIONS = [
-  '교육부',
   '유아부',
   '유치부',
   '소년부',
