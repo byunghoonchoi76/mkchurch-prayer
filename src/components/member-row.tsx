@@ -6,11 +6,16 @@ import { ThemedText } from '@/components/themed-text';
 import { Badge, Button } from '@/components/ui';
 import {
   ASSIGNABLE_PARISHES,
+  ASSIGNMENT_OPTIONS,
   DEPARTMENT_OPTIONS,
   PARISH_OPTIONS,
   POSITION_OPTIONS,
   isParishAssignment,
 } from '@/constants/church-roles';
+
+/** 담당 배열에서 유효한 값(교구/부서)만 — 그룹값('교역자' 등) 혼입 방어. */
+const onlyAssignments = (list?: string[]) =>
+  (list ?? []).filter((v) => (ASSIGNMENT_OPTIONS as readonly string[]).includes(v));
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { repository } from '@/lib/data';
@@ -29,7 +34,7 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
   // 교구 · 직분 · 가입일 을 한 줄로 (빈 값은 건너뜀)
   const meta = [member.parish, member.position].filter(Boolean).join(' · ');
 
-  const assignments = member.assignments ?? [];
+  const assignments = onlyAssignments(member.assignments);
 
   const [parishOpen, setParishOpen] = useState(false);
   const chooseParish = async (value: string) => {
@@ -65,7 +70,7 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
   const [assignOpen, setAssignOpen] = useState(false);
   const [draft, setDraft] = useState<string[]>(assignments);
   const openAssign = () => {
-    setDraft(member.assignments ?? []);
+    setDraft(onlyAssignments(member.assignments));
     setError(undefined);
     setAssignOpen(true);
   };
