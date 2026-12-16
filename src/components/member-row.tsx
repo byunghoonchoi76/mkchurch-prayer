@@ -12,15 +12,15 @@ import {
   POSITION_OPTIONS,
   isParishAssignment,
 } from '@/constants/church-roles';
-
-/** 담당 배열에서 유효한 값(교구/부서)만 — 그룹값('교역자' 등) 혼입 방어. */
-const onlyAssignments = (list?: string[]) =>
-  (list ?? []).filter((v) => (ASSIGNMENT_OPTIONS as readonly string[]).includes(v));
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { repository } from '@/lib/data';
 import type { AppMember } from '@/lib/data/types';
 import { formatDate } from '@/lib/format';
+
+/** 담당 배열에서 유효한 값(교구/부서)만 — 그룹값('교역자' 등) 혼입 방어. */
+const onlyAssignments = (list?: string[]) =>
+  (list ?? []).filter((v) => (ASSIGNMENT_OPTIONS as readonly string[]).includes(v));
 
 /** 성도 한 명 행 — 이름·역할 + 교구·직분·가입일 + 삭제. (관리자 대시보드·명단 공통) */
 export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe: boolean; onDeleted: () => void }) {
