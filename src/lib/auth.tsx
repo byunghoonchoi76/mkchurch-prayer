@@ -45,6 +45,12 @@ interface AuthContextValue {
   signOut: () => Promise<void>;
   /** 본인 계정과 관련 데이터를 영구히 삭제합니다. (복구 불가) */
   deleteAccount: () => Promise<void>;
+  /** 비밀번호 재설정 메일을 보냅니다. (메일의 링크를 누르면 새 비밀번호 설정 화면으로 이동) */
+  requestPasswordReset: (email: string) => Promise<void>;
+  /** 재설정 링크로 들어온 상태에서 새 비밀번호를 저장합니다. */
+  updatePassword: (newPassword: string) => Promise<void>;
+  /** 재설정 메일 링크로 들어와 '새 비밀번호 설정'이 필요한 상태인지 여부. */
+  recovering: boolean;
 }
 
 const AuthContext = createContext<AuthContextValue | null>(null);
@@ -89,6 +95,7 @@ async function loadSupabaseUser(): Promise<AppUser | null> {
 export function AuthProvider({ children }: { children: ReactNode }) {
   const [user, setUser] = useState<AppUser | null>(null);
   const [loading, setLoading] = useState(true);
+  const [recovering, setRecovering] = useState(false);
   // 저장하지 않는 세션 값 — 앱을 새로 열면 false 로 시작해 표어 시작 화면이 다시 뜹니다.
   const [guestAck, setGuestAck] = useState(false);
 
@@ -111,7 +118,10 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       }
     })();
 
-    const subscription = supabase?.auth.onAuthStateChange(() => {
+    const subscription = supabase?.auth.onAuthStateChange((event) => {
+      // 비밀번호 재설정 메일의 링크로 들어오면 'PASSWORD_RECOVERY' 가 발생합니다.
+      // 이때는 바로 앱으로 보내지 말고 '새 비밀번호 설정' 화면을 띄웁니다.
+      if (event === 'PASSWORD_RECOVERY' && active) setRecovering(true);
       loadSupabaseUser().then((next) => {
         if (active) setUser(next);
       });
@@ -199,6 +209,28 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     });
   }, []);
 
+  const requestPasswordReset = useCallback<AuthContextValue['requestPasswordReset']>(async (email) => {
+    if (!hasSupabaseConfig || !supabase) {
+      throw new Error('샘플 모드에서는 비밀번호 재설정이 없습니다.');
+    }
+    const addr = email.trim();
+    if (!addr) throw new Error('이메일을 입력해 주세요.');
+    // redirectTo 를 생략하면 Supabase 에 설정된 Site URL(앱 주소)로 돌아옵니다.
+    const { error } = await supabase.auth.resetPasswordForEmail(addr);
+    if (error) throw new Error(translateAuthError(error.message));
+  }, []);
+
+  const updatePassword = useCallback<AuthContextValue['updatePassword']>(async (newPassword) => {
+    if (!hasSupabaseConfig || !supabase) {
+      throw new Error('샘플 모드에서는 비밀번호 변경이 없습니다.');
+    }
+    if (!newPassword || newPassword.length < 6) throw new Error('비밀번호는 6자 이상이어야 합니다.');
+    const { error } = await supabase.auth.updateUser({ password: newPassword });
+    if (error) throw new Error(translateAuthError(error.message));
+    setRecovering(false);
+    setUser(await loadSupabaseUser());
+  }, []);
+
   const signOut = useCallback(async () => {
     if (hasSupabaseConfig && supabase) {
       await supabase.auth.signOut();
@@ -207,6 +239,7 @@ export function AuthProvider({ children }: { children: ReactNode }) {
     }
     // 로그아웃하면 손님 선택도 초기화해 시작 화면이 다시 뜨게 합니다.
     setGuestAck(false);
+    setRecovering(false);
     setUser(null);
   }, []);
 
@@ -244,8 +277,11 @@ export function AuthProvider({ children }: { children: ReactNode }) {
       updateProfile,
       signOut,
       deleteAccount,
+      requestPasswordReset,
+      updatePassword,
+      recovering,
     }),
-    [user, loading, guestAck, chooseGuest, signIn, signUp, updateProfile, signOut, deleteAccount],
+    [user, loading, guestAck, recovering, chooseGuest, signIn, signUp, updateProfile, signOut, deleteAccount, requestPasswordReset, updatePassword],
   );
 
   return <AuthContext.Provider value={value}>{children}</AuthContext.Provider>;

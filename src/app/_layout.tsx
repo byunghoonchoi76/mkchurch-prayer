@@ -20,7 +20,7 @@ SplashScreen.preventAutoHideAsync();
  * - 아직 아무것도 고르지 않은 새 사용자는 시작 화면으로.
  */
 function useStartupGate() {
-  const { user, loading, guestAck } = useAuth();
+  const { user, loading, guestAck, recovering } = useAuth();
   const segments = useSegments();
   const router = useRouter();
 
@@ -33,9 +33,15 @@ function useStartupGate() {
   useEffect(() => {
     if (!ready) return;
     const onWelcome = segments[0] === 'welcome';
+    const onReset = segments[0] === 'reset-password';
+    // 비밀번호 재설정 메일 링크로 들어오면, 다른 어떤 화면보다 먼저 '새 비밀번호 설정'으로 보냅니다.
+    if (recovering) {
+      if (!onReset) router.replace('/reset-password');
+      return;
+    }
     // 아직 로그인/손님을 정하지 않아도 열 수 있어야 하는 화면들.
     // 로그인·회원가입과, 앱스토어 심사·외부 링크에서 로그인 없이 접근해야 하는 약관/방침 페이지.
-    const PUBLIC_ROUTES = ['sign-in', 'privacy', 'terms', 'email-refusal', 'account-deletion', 'display'];
+    const PUBLIC_ROUTES = ['sign-in', 'reset-password', 'privacy', 'terms', 'email-refusal', 'account-deletion', 'display'];
     const onAuthFlow = onWelcome || PUBLIC_ROUTES.includes(segments[0] ?? '');
     const decided = !!user || guestAck === true;
     if (!decided && !onAuthFlow) {
@@ -43,7 +49,7 @@ function useStartupGate() {
     } else if (decided && onWelcome) {
       router.replace('/');
     }
-  }, [ready, user, guestAck, segments, router]);
+  }, [ready, user, guestAck, recovering, segments, router]);
 }
 
 export default function RootLayout() {
@@ -131,6 +137,7 @@ function RootNavigator() {
       <Stack.Screen name="email-refusal" options={{ title: '이메일무단수집거부' }} />
       <Stack.Screen name="account-deletion" options={{ title: '계정 삭제' }} />
       <Stack.Screen name="sign-in" options={{ title: '로그인', presentation: 'modal' }} />
+      <Stack.Screen name="reset-password" options={{ title: '새 비밀번호 설정', gestureEnabled: false }} />
       <Stack.Screen name="admin/index" options={{ title: '관리자 대시보드' }} />
       <Stack.Screen name="admin/members" options={{ title: '성도 명단' }} />
       <Stack.Screen name="admin/communal/[id]" options={{ title: '공동 기도제목' }} />
