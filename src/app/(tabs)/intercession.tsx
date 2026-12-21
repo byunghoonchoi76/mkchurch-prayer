@@ -1,5 +1,5 @@
 import { Ionicons, MaterialCommunityIcons } from '@expo/vector-icons';
-import { useRouter } from 'expo-router';
+import { useFocusEffect, useRouter } from 'expo-router';
 import { StyleSheet, View } from 'react-native';
 
 import { HeroBanner } from '@/components/hero-banner';
@@ -34,6 +34,9 @@ export default function PrayerTopicsScreen() {
     },
     [needsSignIn],
   );
+  // 다른 화면에서 기도제목이 추가/삭제된 뒤 이 목록으로 돌아오면 건수를 다시 세어 최신으로 맞춥니다.
+  // (이 새로고침이 없으면 처음 열 때의 숫자에 멈춰 상세 화면과 건수가 어긋납니다.)
+  useFocusEffect(counts.reload);
   const c = counts.data ?? null;
 
   return (
