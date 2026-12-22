@@ -40,6 +40,66 @@ async function readLog(storageKey: string): Promise<PrayerLogEntry[]> {
   }
 }
 
+// ── 서버 저장 실패 대비: 기기에 임시 보관(큐) 후 자동 재전송 ──────────────
+// 긴 기도 중 로그인 토큰이 만료되거나 네트워크가 끊겨 서버 저장이 실패해도
+// 기도시간이 유실되지 않도록, 실패분을 이 큐에 담아 두었다가 다음 기회에 다시 보냅니다.
+function pendingKey(kind: PrayerKind): string {
+  return `church-app/prayer-pending/${kind}`;
+}
+
+async function readPending(kind: PrayerKind): Promise<PrayerLogEntry[]> {
+  try {
+    const raw = await AsyncStorage.getItem(pendingKey(kind));
+    return raw ? (JSON.parse(raw) as PrayerLogEntry[]) : [];
+  } catch {
+    return [];
+  }
+}
+
+async function bufferPendingPrayerTime(kind: PrayerKind, date: string, minutes: number): Promise<void> {
+  if (minutes <= 0) return;
+  try {
+    const list = await readPending(kind);
+    list.push({ date, minutes });
+    await AsyncStorage.setItem(pendingKey(kind), JSON.stringify(list));
+  } catch {
+    /* 임시 보관 실패는 최선 노력으로 무시 */
+  }
+}
+
+/** 기기에 임시 보관된(서버에 못 보낸) 기도시간을 서버로 다시 보냅니다. 성공한 것만 큐에서 제거합니다. */
+export async function flushPendingPrayerTime(): Promise<void> {
+  if (dataMode !== 'supabase') return;
+  for (const kind of ['communal', 'personal'] as PrayerKind[]) {
+    const list = await readPending(kind);
+    if (list.length === 0) continue;
+    const remaining: PrayerLogEntry[] = [];
+    for (const e of list) {
+      if (!e || e.minutes <= 0) continue;
+      try {
+        await repository.addMyPrayerTime(kind, e.date, e.minutes);
+      } catch {
+        remaining.push(e); // 아직 실패(로그인 안 됨·오프라인) → 다음 기회에 다시 시도
+      }
+    }
+    try {
+      if (remaining.length) await AsyncStorage.setItem(pendingKey(kind), JSON.stringify(remaining));
+      else await AsyncStorage.removeItem(pendingKey(kind));
+    } catch {
+      /* 무시 */
+    }
+  }
+}
+
+/** 서버 기록에, 아직 못 보낸 임시 보관분을 합쳐 화면에 반영합니다(날짜별 합산). */
+function mergePending(base: PrayerLogEntry[], pending: PrayerLogEntry[]): PrayerLogEntry[] {
+  let out = base;
+  for (const e of pending) {
+    if (e && e.minutes > 0) out = mergeToday(out, e.date, e.minutes);
+  }
+  return out;
+}
+
 /** 오늘부터 거꾸로 세어 기도 기록이 이어진 날 수 */
 export function calculateStreak(entries: PrayerLogEntry[]): number {
   const done = new Set(entries.filter((e) => e.minutes > 0).map((e) => e.date));
@@ -137,10 +197,15 @@ export function usePrayerTime(kind: PrayerKind) {
     setLoading(true);
     const load = async (): Promise<PrayerLogEntry[]> => {
       if (server) {
+        // 화면을 열 때마다, 지난번 저장 실패로 임시 보관된 기도시간을 먼저 서버로 밀어 넣습니다.
+        await flushPendingPrayerTime().catch(() => {});
         const rows = await repository.listMyPrayerTime();
-        return rows
+        const base = rows
           .filter((r) => r.kind === kind)
           .map((r) => ({ date: r.date, minutes: r.minutes }));
+        // 아직 서버로 못 보낸 임시 보관분이 남아 있으면 화면에도 합쳐 보여 줍니다(유실로 보이지 않게).
+        const pending = await readPending(kind);
+        return mergePending(base, pending);
       }
       return readLog(storageKey);
     };
@@ -169,7 +234,13 @@ export function usePrayerTime(kind: PrayerKind) {
       // 화면을 먼저 올려 두고, 저장은 뒤에서 처리합니다.
       setEntries((prev) => mergeToday(prev, today, minutes, note));
       if (server) {
-        await repository.addMyPrayerTime(kind, today, minutes);
+        try {
+          await repository.addMyPrayerTime(kind, today, minutes);
+        } catch {
+          // 저장 실패(로그인 토큰 만료·네트워크 등) → 유실 방지로 기기에 임시 보관.
+          // 다음에 화면을 열거나 새로고침할 때 자동으로 다시 서버에 보냅니다.
+          await bufferPendingPrayerTime(kind, today, minutes);
+        }
       } else {
         const next = mergeToday(entries, today, minutes, note);
         await AsyncStorage.setItem(storageKey, JSON.stringify(next));

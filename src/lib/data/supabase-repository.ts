@@ -591,6 +591,13 @@ export const supabaseRepository: ChurchRepository = {
 
   async addMyPrayerTime(kind, date, minutes) {
     const sb = requireSupabase();
+    // 긴 기도 중 로그인 토큰(1시간)이 만료됐을 수 있으므로, 저장 전에 세션을 확인합니다.
+    // getSession() 은 토큰이 만료됐으면 자동으로 갱신해 유효한 세션을 돌려줍니다.
+    const { data: sess } = await sb.auth.getSession();
+    if (!sess.session) {
+      // 세션이 없으면(로그인 풀림) 서버에 null 로 저장되지 않도록 분명히 막습니다.
+      throw new Error('로그인이 필요합니다. 다시 로그인해 주세요.');
+    }
     const { error } = await sb.rpc('add_prayer_time', {
       p_date: date,
       p_kind: kind,
