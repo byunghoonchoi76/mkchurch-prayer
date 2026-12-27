@@ -57,8 +57,11 @@ const AuthContext = createContext<AuthContextValue | null>(null);
 
 async function loadSupabaseUser(): Promise<AppUser | null> {
   if (!supabase) return null;
-  const { data } = await supabase.auth.getUser();
-  const authUser = data.user;
+  // 자동 로그인: 저장된 세션을 먼저 사용합니다. getSession() 은 기기에 저장된 세션을 읽고
+  // (필요하면 조용히 갱신) 네트워크가 느리거나 끊겨도 로그인이 유지되게 합니다.
+  // getUser() 는 매번 서버 검증(네트워크)을 해 느리거나 오프라인일 때 로그인이 풀린 것처럼 보였습니다.
+  const { data } = await supabase.auth.getSession();
+  const authUser = data.session?.user ?? null;
   if (!authUser) return null;
 
   // 역할·프로필 항목은 profiles 테이블에서 읽습니다. 행이 없으면 일반 성도로 처리합니다.

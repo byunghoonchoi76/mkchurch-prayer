@@ -1,5 +1,5 @@
 import { useRouter } from 'expo-router';
-import { useState } from 'react';
+import { useEffect, useState } from 'react';
 import { StyleSheet, View } from 'react-native';
 
 import { ChurchLogo } from '@/components/church-logo';
@@ -23,6 +23,13 @@ export default function ResetPasswordScreen() {
   const [error, setError] = useState<string>();
   const [done, setDone] = useState(false);
   const [shake, setShake] = useState(0);
+
+  // 새 비밀번호가 저장되면 이미 로그인된 상태이므로, 잠깐 안내 후 자동으로 앱에 들어갑니다.
+  useEffect(() => {
+    if (!done) return;
+    const t = setTimeout(() => router.replace('/'), 1400);
+    return () => clearTimeout(t);
+  }, [done, router]);
 
   const submit = async () => {
     setError(undefined);
@@ -56,11 +63,11 @@ export default function ResetPasswordScreen() {
       <Card>
         {done ? (
           <>
-            <ThemedText type="heading">비밀번호가 변경되었어요</ThemedText>
+            <ThemedText type="heading">비밀번호가 변경되었어요 🎉</ThemedText>
             <ThemedText type="small" themeColor="textSecondary">
-              새 비밀번호로 바뀌었습니다. 이제 앱을 이용하실 수 있어요.
+              새 비밀번호로 바뀌었고, 바로 로그인되었어요. 잠시 후 자동으로 앱으로 이동합니다.
             </ThemedText>
-            <Button label="앱으로 이동" onPress={() => router.replace('/')} />
+            <Button label="지금 바로 이동" onPress={() => router.replace('/')} />
           </>
         ) : !recovering ? (
           <>
