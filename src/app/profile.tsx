@@ -10,6 +10,7 @@ import { PARISH_OPTIONS, POSITION_OPTIONS } from '@/constants/church-roles';
 import { Radius, Spacing } from '@/constants/theme';
 import { useTheme } from '@/hooks/use-theme';
 import { useAuth } from '@/lib/auth';
+import { dataMode } from '@/lib/data';
 
 const CALENDARS = ['양력', '음력'] as const;
 
@@ -17,7 +18,7 @@ const CALENDARS = ['양력', '음력'] as const;
 export default function ProfileScreen() {
   const theme = useTheme();
   const router = useRouter();
-  const { user, updateProfile } = useAuth();
+  const { user, updateProfile, updatePassword } = useAuth();
 
   const [name, setName] = useState(user?.name ?? '');
   const [birthDate, setBirthDate] = useState(user?.birthDate ?? '');
@@ -28,6 +29,36 @@ export default function ProfileScreen() {
   const [saving, setSaving] = useState(false);
   const [error, setError] = useState<string>();
   const [done, setDone] = useState(false);
+
+  // 비밀번호 변경 (임시 비밀번호로 로그인한 성도가 새 비밀번호로 바꿀 때)
+  const [pw, setPw] = useState('');
+  const [pw2, setPw2] = useState('');
+  const [pwSaving, setPwSaving] = useState(false);
+  const [pwError, setPwError] = useState<string>();
+  const [pwDone, setPwDone] = useState(false);
+  const changePassword = async () => {
+    setPwError(undefined);
+    setPwDone(false);
+    if (pw.length < 6) {
+      setPwError('비밀번호는 6자 이상이어야 합니다.');
+      return;
+    }
+    if (pw !== pw2) {
+      setPwError('두 비밀번호가 서로 다릅니다. 다시 확인해 주세요.');
+      return;
+    }
+    setPwSaving(true);
+    try {
+      await updatePassword(pw);
+      setPw('');
+      setPw2('');
+      setPwDone(true);
+    } catch (e) {
+      setPwError(e instanceof Error ? e.message : '비밀번호를 바꾸지 못했습니다.');
+    } finally {
+      setPwSaving(false);
+    }
+  };
 
   if (!user) {
     return (
@@ -127,6 +158,28 @@ export default function ProfileScreen() {
 
         <Button label="저장" icon="checkmark-circle-outline" loading={saving} onPress={() => void save()} />
       </View>
+
+      {dataMode === 'supabase' ? (
+        <Card style={styles.pwCard}>
+          <ThemedText type="smallBold">비밀번호 변경</ThemedText>
+          <ThemedText type="caption" themeColor="textMuted">
+            임시 비밀번호로 로그인하셨다면 여기서 새 비밀번호로 바꿔 주세요. (6자 이상, 두 번 입력해 확인)
+          </ThemedText>
+          <Field label="새 비밀번호" value={pw} onChangeText={setPw} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+          <Field label="새 비밀번호 확인" value={pw2} onChangeText={setPw2} secureTextEntry autoCapitalize="none" autoCorrect={false} />
+          {pwError ? (
+            <ThemedText type="small" themeColor="danger">
+              {pwError}
+            </ThemedText>
+          ) : null}
+          {pwDone ? (
+            <ThemedText type="small" themeColor="success">
+              비밀번호가 변경되었습니다.
+            </ThemedText>
+          ) : null}
+          <Button label="비밀번호 변경" icon="key-outline" loading={pwSaving} onPress={() => void changePassword()} />
+        </Card>
+      ) : null}
     </Screen>
   );
 }
@@ -134,6 +187,7 @@ export default function ProfileScreen() {
 const styles = StyleSheet.create({
   intro: { lineHeight: 20 },
   form: { gap: Spacing.three },
+  pwCard: { gap: Spacing.three, marginTop: Spacing.four },
   field: { gap: Spacing.one },
   labelRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'space-between' },
   chipRow: { flexDirection: 'row', gap: Spacing.two },
