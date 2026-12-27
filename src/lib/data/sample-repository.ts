@@ -758,6 +758,12 @@ export const sampleRepository: ChurchRepository = {
     sampleMembers = sampleMembers.map((m) => (m.id === userId ? { ...m, assignments: clean, parishAdmin: hasParish } : m));
   },
 
+  async resetMemberPassword(_userId: string, _password: string) {
+    await ready();
+    await delay();
+    // 샘플 모드에는 실제 계정이 없어 동작하지 않습니다(데모용 no-op).
+  },
+
   async searchUsers(query: string) {
     await ready();
     await delay(120);

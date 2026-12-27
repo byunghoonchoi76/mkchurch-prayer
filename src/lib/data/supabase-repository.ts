@@ -895,6 +895,14 @@ export const supabaseRepository: ChurchRepository = {
     if (error) throw new Error(error.message);
   },
 
+  async resetMemberPassword(userId: string, password: string) {
+    const sb = requireSupabase();
+    const { data, error } = await sb.functions.invoke('admin-reset-password', { body: { userId, password } });
+    if (error) throw new Error(error.message);
+    const res = data as { ok?: boolean; error?: string } | null;
+    if (!res?.ok) throw new Error(res?.error ?? '비밀번호를 초기화하지 못했습니다.');
+  },
+
   async searchUsers(query) {
     const sb = requireSupabase();
     const q = query.trim();

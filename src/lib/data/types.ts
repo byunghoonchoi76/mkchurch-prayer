@@ -474,6 +474,8 @@ export interface ChurchRepository {
   setMemberPosition(userId: string, position: string): Promise<void>;
   /** 교역자의 담당(교구/부서)을 지정합니다 (복수, 관리자 전용). 교구 담당만 열람 권한. */
   setMemberAssignments(userId: string, assignments: string[]): Promise<void>;
+  /** 성도의 비밀번호를 임시 비밀번호로 초기화합니다 (관리자 전용, 서버에서 권한 확인). */
+  resetMemberPassword(userId: string, password: string): Promise<void>;
   /** 앱에 등록된 성도를 이름으로 검색합니다(초대용, 관리자·리더만). */
   searchUsers(query: string): Promise<DirectoryUser[]>;
   /** 소통방 멤버 목록(이름·역할·알림) */

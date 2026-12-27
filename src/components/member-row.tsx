@@ -1,9 +1,9 @@
 import { Ionicons } from '@expo/vector-icons';
 import { useState } from 'react';
-import { Modal, Pressable, StyleSheet, View } from 'react-native';
+import { Modal, Platform, Pressable, StyleSheet, View } from 'react-native';
 
 import { ThemedText } from '@/components/themed-text';
-import { Badge, Button } from '@/components/ui';
+import { Badge, Button, Field } from '@/components/ui';
 import {
   ASSIGNABLE_PARISHES,
   ASSIGNMENT_OPTIONS,
@@ -21,6 +21,14 @@ import { formatDate } from '@/lib/format';
 /** 담당 배열에서 유효한 값(교구/부서)만 — 그룹값('교역자' 등) 혼입 방어. */
 const onlyAssignments = (list?: string[]) =>
   (list ?? []).filter((v) => (ASSIGNMENT_OPTIONS as readonly string[]).includes(v));
+
+/** 어르신이 읽고 입력하기 쉬운 임시 비밀번호 생성 (혼동되는 0/O/1/l/I 제외, 6자리). */
+function makeTempPassword(): string {
+  const chars = 'abcdefghjkmnpqrstuvwxyz23456789';
+  let s = '';
+  for (let i = 0; i < 6; i += 1) s += chars[Math.floor(Math.random() * chars.length)];
+  return s;
+}
 
 /** 성도 한 명 행 — 이름·역할 + 교구·직분·가입일 + 삭제. (관리자 대시보드·명단 공통) */
 export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe: boolean; onDeleted: () => void }) {
@@ -91,6 +99,43 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
     }
   };
   const assignLabel = assignments.length ? assignments.join(' · ') : '없음';
+
+  // 비밀번호 초기화 (관리자가 임시 비밀번호를 정해 재설정)
+  const [resetOpen, setResetOpen] = useState(false);
+  const [tempPw, setTempPw] = useState('');
+  const [resetBusy, setResetBusy] = useState(false);
+  const [resetError, setResetError] = useState<string | undefined>();
+  const [resetDone, setResetDone] = useState(false);
+  const openReset = () => {
+    setTempPw(makeTempPassword());
+    setResetError(undefined);
+    setResetDone(false);
+    setResetOpen(true);
+  };
+  const doReset = async () => {
+    const pw = tempPw.trim();
+    if (pw.length < 6) {
+      setResetError('비밀번호는 6자 이상이어야 합니다.');
+      return;
+    }
+    setResetBusy(true);
+    setResetError(undefined);
+    try {
+      await repository.resetMemberPassword(member.id, pw);
+      setResetDone(true);
+    } catch (e) {
+      setResetError(e instanceof Error ? e.message : '초기화하지 못했습니다.');
+    } finally {
+      setResetBusy(false);
+    }
+  };
+  const copyTempPw = () => {
+    try {
+      if (typeof navigator !== 'undefined' && navigator.clipboard) void navigator.clipboard.writeText(tempPw.trim());
+    } catch {
+      /* 무시 */
+    }
+  };
 
   const remove = async () => {
     setBusy(true);
@@ -203,6 +248,22 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
                 <ThemedText type="small">담당 지정</ThemedText>
                 <ThemedText type="caption" themeColor="textMuted">
                   현재: {assignLabel} · 교구 담당은 해당 교구 현황을 볼 수 있어요
+                </ThemedText>
+              </View>
+              <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
+            </Pressable>
+
+            <Pressable
+              style={({ pressed }) => [styles.actionItem, pressed && { backgroundColor: theme.backgroundElement }]}
+              onPress={() => {
+                setMenuOpen(false);
+                openReset();
+              }}>
+              <Ionicons name="key-outline" size={22} color={theme.textSecondary} style={styles.actionIcon} />
+              <View style={styles.flex}>
+                <ThemedText type="small">비밀번호 초기화</ThemedText>
+                <ThemedText type="caption" themeColor="textMuted">
+                  임시 비밀번호를 만들어 성도에게 알려줄 수 있어요
                 </ThemedText>
               </View>
               <Ionicons name="chevron-forward" size={18} color={theme.textMuted} />
@@ -392,6 +453,60 @@ export function MemberRow({ member, isMe, onDeleted }: { member: AppMember; isMe
           </Pressable>
         </Pressable>
       </Modal>
+
+      <Modal visible={resetOpen} transparent animationType="fade" onRequestClose={() => setResetOpen(false)}>
+        <Pressable style={styles.backdrop} onPress={() => (resetBusy ? null : setResetOpen(false))}>
+          <Pressable style={[styles.sheet, { backgroundColor: theme.card, borderColor: theme.border }]} onPress={() => {}}>
+            {resetDone ? (
+              <>
+                <ThemedText type="smallBold" style={styles.center}>
+                  {member.name} 님 비밀번호 초기화 완료
+                </ThemedText>
+                <ThemedText type="caption" themeColor="textMuted" style={[styles.center, styles.mt4]}>
+                  아래 임시 비밀번호를 성도에게 알려주세요. 성도는 이 비밀번호로 로그인한 뒤, 로그인 화면의 &lsquo;비밀번호를 잊으셨나요?&rsquo; 또는 내 정보에서 바꾸시면 됩니다.
+                </ThemedText>
+                <View style={[styles.tempPwBox, { backgroundColor: theme.backgroundElement, borderColor: theme.border }]}>
+                  <ThemedText type="heading" style={styles.tempPwText}>
+                    {tempPw.trim()}
+                  </ThemedText>
+                </View>
+                <View style={styles.btnRow}>
+                  {Platform.OS === 'web' ? (
+                    <Button label="복사" variant="secondary" style={styles.flex} onPress={copyTempPw} />
+                  ) : null}
+                  <Button
+                    label="닫기"
+                    style={styles.flex}
+                    onPress={() => {
+                      setResetOpen(false);
+                      onDeleted();
+                    }}
+                  />
+                </View>
+              </>
+            ) : (
+              <>
+                <ThemedText type="smallBold" style={styles.center}>
+                  {member.name} 님 비밀번호 초기화
+                </ThemedText>
+                <ThemedText type="caption" themeColor="textMuted" style={[styles.center, styles.mt4]}>
+                  임시 비밀번호를 정해 초기화합니다. 아래 값을 그대로 쓰거나, 원하는 값으로 바꿀 수 있어요. (6자 이상)
+                </ThemedText>
+                <Field label="임시 비밀번호" value={tempPw} onChangeText={setTempPw} autoCapitalize="none" autoCorrect={false} />
+                {resetError ? (
+                  <ThemedText type="caption" themeColor="danger" style={[styles.center, styles.mt4]}>
+                    {resetError}
+                  </ThemedText>
+                ) : null}
+                <View style={styles.btnRow}>
+                  <Button label="취소" variant="ghost" style={styles.flex} onPress={() => setResetOpen(false)} />
+                  <Button label="초기화" style={styles.flex} loading={resetBusy} onPress={() => void doReset()} />
+                </View>
+              </>
+            )}
+          </Pressable>
+        </Pressable>
+      </Modal>
     </View>
   );
 }
@@ -448,4 +563,12 @@ const styles = StyleSheet.create({
     borderRadius: Radius.pill,
     borderWidth: StyleSheet.hairlineWidth,
   },
+  tempPwBox: {
+    marginTop: Spacing.three,
+    paddingVertical: Spacing.three,
+    borderRadius: Radius.medium,
+    borderWidth: StyleSheet.hairlineWidth,
+    alignItems: 'center',
+  },
+  tempPwText: { letterSpacing: 2, textAlign: 'center' },
 });
