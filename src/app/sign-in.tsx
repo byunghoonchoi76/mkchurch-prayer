@@ -64,9 +64,32 @@ export default function SignInScreen() {
   };
 
   const submitSupabase = async () => {
-    if (mode === 'signUp' && !agreed) {
-      setError('이용약관 및 개인정보처리방침에 동의해 주세요.');
-      return;
+    // 회원가입은 모든 항목을 반드시 입력해야 진행됩니다.
+    if (mode === 'signUp') {
+      if (!name.trim()) {
+        setError('이름을 입력해 주세요.');
+        return;
+      }
+      if (!parish) {
+        setError('교구를 선택해 주세요.');
+        return;
+      }
+      if (!position) {
+        setError('직분을 선택해 주세요.');
+        return;
+      }
+      if (!email.trim()) {
+        setError('이메일을 입력해 주세요.');
+        return;
+      }
+      if (password.length < 6) {
+        setError('비밀번호를 6자 이상 입력해 주세요.');
+        return;
+      }
+      if (!agreed) {
+        setError('이용약관 및 개인정보처리방침에 동의해 주세요.');
+        return;
+      }
     }
     setBusy(true);
     setError(undefined);
@@ -112,6 +135,11 @@ export default function SignInScreen() {
           {mode === 'reset' ? (
             <ThemedText type="small" themeColor="textSecondary">
               가입하신 이메일을 입력하면, 비밀번호를 새로 정할 수 있는 링크를 메일로 보내드려요.
+            </ThemedText>
+          ) : null}
+          {mode === 'signUp' ? (
+            <ThemedText type="caption" themeColor="textMuted">
+              모든 항목(이름·교구·직분·이메일·비밀번호)을 입력해야 가입할 수 있어요.
             </ThemedText>
           ) : null}
           {mode === 'signUp' ? (
