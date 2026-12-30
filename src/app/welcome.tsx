@@ -71,7 +71,7 @@ function OutlineButton({ label, onPress }: { label: string; onPress: () => void 
 }
 
 const styles = StyleSheet.create({
-  root: { flex: 1, backgroundColor: '#5E1410', overflow: 'hidden' },
+  root: { flex: 1, backgroundColor: '#A7AC4A', overflow: 'hidden' },
   bottom: {
     position: 'absolute',
     left: 0,
@@ -88,13 +88,13 @@ const styles = StyleSheet.create({
     alignItems: 'center',
     justifyContent: 'center',
   },
-  solidText: { color: '#8A1F16', fontSize: 16, fontWeight: '800' },
+  solidText: { color: '#4C5411', fontSize: 16, fontWeight: '800' },
   outlineBtn: {
     minHeight: 52,
     borderRadius: Radius.medium,
     borderWidth: 1.5,
     borderColor: 'rgba(255,255,255,0.9)',
-    backgroundColor: 'rgba(94,20,16,0.35)',
+    backgroundColor: 'rgba(0,0,0,0.25)',
     alignItems: 'center',
     justifyContent: 'center',
   },
