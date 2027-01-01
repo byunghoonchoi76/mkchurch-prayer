@@ -1017,11 +1017,18 @@ function PrayerFocusModal({
                     style={({ pressed }) => [styles.navBtn, { borderColor: theme.primary + '55', opacity: pressed ? 0.6 : 1 }]}>
                     <Ionicons name="chevron-back" size={20} color={theme.primary} />
                   </Pressable>
-                  <View style={styles.dotsRow}>
-                    {ordered.map((t, i) => (
-                      <View key={t.id} style={[styles.dot, { backgroundColor: i === pos ? theme.primary : theme.border }]} />
-                    ))}
-                  </View>
+                  {/* 기도제목이 많으면(>10) 점이 화면 밖으로 넘치므로 'N / 전체' 숫자로 간단히 표시 */}
+                  {count <= 10 ? (
+                    <View style={styles.dotsRow}>
+                      {ordered.map((t, i) => (
+                        <View key={t.id} style={[styles.dot, { backgroundColor: i === pos ? theme.primary : theme.border }]} />
+                      ))}
+                    </View>
+                  ) : (
+                    <ThemedText type="caption" themeColor="textMuted" fixed style={styles.dotsCount}>
+                      {pos + 1} / {count}
+                    </ThemedText>
+                  )}
                   <Pressable
                     onPress={() => goTo(1)}
                     hitSlop={10}
@@ -1388,6 +1395,7 @@ const styles = StyleSheet.create({
   pickerItem: { flexDirection: 'row', alignItems: 'center', gap: Spacing.two, paddingVertical: Spacing.two, paddingLeft: Spacing.two },
   pickerEmpty: { paddingVertical: Spacing.two, paddingLeft: Spacing.three },
   navRow: { flexDirection: 'row', alignItems: 'center', justifyContent: 'center', gap: Spacing.three },
+  dotsCount: { minWidth: 56, textAlign: 'center' },
   navBtn: {
     width: 38,
     height: 38,
